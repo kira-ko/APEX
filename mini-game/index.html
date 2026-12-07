@@ -1,0 +1,57 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OVERDRIVE — Mini Game</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <main class="game-container">
+
+        <header class="game-header">
+            <p class="subtitle">APEX STUDIO / MINI GAME 01</p>
+            <h1>OVERDRIVE.</h1>
+            <p>Avoid. Overtake. Survive.</p>
+        </header>
+
+        <div class="game-stats">
+            <div>
+                <span>SCORE</span>
+                <strong id="score">000</strong>
+            </div>
+
+            <div>
+                <span>BEST</span>
+                <strong id="best-score">000</strong>
+            </div>
+        </div>
+
+        <div class="game-area">
+            <canvas id="gameCanvas" width="360" height="520"></canvas>
+
+            <div class="game-overlay" id="game-overlay">
+                <h2 id="overlay-title">READY TO RACE?</h2>
+                <p id="overlay-text">Avoid the cars and beat your record.</p>
+                <button id="start-button">START GAME</button>
+            </div>
+        </div>
+
+        <div class="controls">
+            <button id="left-button">←</button>
+            <p>USE ARROW KEYS</p>
+            <button id="right-button">→</button>
+        </div>
+
+        <footer>
+            <p>OVERDRIVE © 2026</p>
+        </footer>
+
+    </main>
+
+    <script src="game.js"></script>
+
+</body>
+</html>

@@ -13,12 +13,16 @@ import { renderSeason } from "./screens/season.js";
 
 import { initLanguage } from "./core/i18n.js";
 
+import { renderSetup } from "./screens/setup.js";
+
 registerScreen("menu", renderMenu);
 registerScreen("hq", renderHQ);
 registerScreen("garage", renderGarage);
 registerScreen("season", renderSeason);
 
 registerScreen("race", renderRace);
+
+registerScreen("setup", renderSetup);
 
 initLanguage();
 navigateTo("menu");

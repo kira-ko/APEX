@@ -1,5 +1,6 @@
 import { gameState } from "../core/state.js";
 import { navigateTo } from "../core/router.js";
+import { t } from "../core/i18n.js";
 
 export function renderGarage() {
     const app = document.getElementById("app");
@@ -29,6 +30,13 @@ export function renderGarage() {
             <p>Aerodynamics: ${gameState.car.configuration.a * 100}%</p>
             <p>Suspension: ${gameState.car.configuration.h * 100}%</p>
 
+            <button
+                id="setup-button"
+                class="primary-button"
+            >
+                ${t("setup.title")} →
+            </button>
+
         </section>
     `;
 
@@ -41,4 +49,10 @@ export function renderGarage() {
         .addEventListener("click", function () {
             navigateTo("season");
         });
+
+    document.getElementById("setup-button")
+    .addEventListener("click", function () {
+
+        navigateTo("setup");
+    });
 }

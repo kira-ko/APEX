@@ -1,6 +1,11 @@
+import { gameState } from "../core/state.js";
+import { DEVELOPMENT_SETTINGS } from "../data/settings.js";
+import { getCurrentTrack } from "./season.js";
+
 import {
 
     createAnnealingSession,
+    evaluateCached,
 
     annealingStep,
 
@@ -59,11 +64,72 @@ export function createSetupSession(
     return session;
 }
 
+function matchesDevelopment(session) {
+    return Object.keys(DEVELOPMENT_SETTINGS).every(key =>
+        session.car.development[key] === gameState.car.development[key]);
+}
+
+function matchesTrack(session, track) {
+    return !!track && Object.keys(track).every(key => track[key] === session.track[key]);
+}
+
+function isActiveSession(session) {
+    // Standalone simulations have no season round.
+    if (session?.round === undefined) return !!session;
+    return session === gameState.setupSession && !gameState.race
+        && session.round === gameState.season.currentRound
+        && matchesTrack(session, getCurrentTrack())
+        && matchesDevelopment(session);
+}
+
+export function openRoundSetup() {
+    const track = getCurrentTrack();
+    if (!track || gameState.race) return null;
+
+    const round = gameState.season.currentRound;
+    const session = gameState.setupSession;
+    if (!session || session.round !== round) {
+        const next = createSetupSession(gameState.car, track);
+        next.round = round;
+        gameState.setupSession = next;
+    } else if (!matchesDevelopment(session) || !matchesTrack(session, track)) {
+        gameState.setupSession = refreshSetupSession(session, gameState.car, track);
+    }
+    return gameState.setupSession;
+}
+
+// Old evaluations and acceptance probabilities belong to the previous model.
+export function refreshSetupSession(session, car, track = session.track) {
+    const next = createSetupSession(car, track, session.seed);
+    next.round = session.round;
+    next.resources = session.resources;
+    next.finalized = session.finalized;
+    next.temperature = session.temperature;
+    next.reheats = session.reheats;
+    next.rngState = session.rngState;
+
+    if (!session.finalized) {
+        for (const candidate of [session.bestConfiguration, session.currentConfiguration]) {
+            const time = evaluateCached(next, candidate);
+            if (time !== null && time < next.bestTime) {
+                next.bestTime = time;
+                next.bestConfiguration = { ...candidate };
+            }
+        }
+        const currentTime = evaluateCached(next, session.currentConfiguration);
+        if (currentTime !== null) {
+            next.currentConfiguration = { ...session.currentConfiguration };
+            next.currentTime = currentTime;
+        }
+    }
+    return next;
+}
+
 export function canRunSetupAction(
     session,
     action
 ) {
-    if (session.finalized) {
+    if (!isActiveSession(session) || session.finalized) {
         return false;
     }
 
@@ -73,7 +139,7 @@ export function canRunSetupAction(
 
     const settings = SETUP_ACTIONS[action];
 
-    if (session.resources < settings.cost) {
+    if (!Number.isSafeInteger(session.resources) || session.resources < settings.cost) {
         return false;
     }
 
@@ -136,9 +202,10 @@ export function runSetupAction(
 
 export function finalizeSetup(session, car) {
 
-    if (session.finalized) {
+    if (!isActiveSession(session) || session.finalized) {
         return false;
     }
+    if ((session.round !== undefined) !== (car === gameState.car)) return false;
 
     if (!Number.isFinite(session.bestTime)) {
         return false;

@@ -1,7 +1,12 @@
 import { gameState } from "../core/state.js";
+import { autosave } from "./saveNotice.js";
+import { completeSeasonRace, getRoundResult, suspendSeasonRace } from "../systems/season.js";
+import { renderAwards } from "./awards.js";
+import { t } from "../core/i18n.js";
 import { navigateTo } from "../core/router.js";
 import {
     drawTrack,
+    stopTrackAnimation,
     animateRaceLap
 } from "../rendering/track.js";
 
@@ -189,7 +194,7 @@ export function renderRace() {
 
     const race = gameState.race;
 
-    if (!race) {
+    if (!race || race.status === RACE_STATUS.SUSPENDED) {
         navigateTo("hq");
         return;
     }
@@ -211,6 +216,9 @@ export function renderRace() {
             <header class="race-header">
                 <p class="eyebrow">APEX / RACE CONTROL</p>
                 <span>${race.track.name}</span>
+                <button id="exit-race" ${isDecision ? "" : "disabled"}>
+                    ${t("preRace.exit")}
+                </button>
             </header>
 
             <div class="race-heading">
@@ -330,12 +338,21 @@ export function renderRace() {
 }
 
 function bindRaceControls(race) {
+    document.getElementById("exit-race").addEventListener("click", () => {
+        if (race !== gameState.race || race.status !== RACE_STATUS.DECISION) return;
+        if (window.confirm(t("preRace.question")) && suspendSeasonRace(race)) {
+            stopTrackAnimation();
+            autosave();
+            navigateTo("hq");
+        }
+    });
+
     const modeButtons =
         document.querySelectorAll("[data-mode]");
 
     for (const button of modeButtons) {
         button.addEventListener("click", function () {
-            selectDrivingMode(race, button.dataset.mode);
+            if (selectDrivingMode(race, button.dataset.mode)) autosave();
 
             renderRace();
         });
@@ -343,7 +360,7 @@ function bindRaceControls(race) {
 
     document.getElementById("pit-button")
         .addEventListener("click", function () {
-            togglePitStop(race);
+            if (togglePitStop(race)) autosave();
 
             renderRace();
         });
@@ -361,13 +378,17 @@ function bindRaceControls(race) {
 }
 
 function playLap(race) {
+    if (gameState.race !== race || race.status !== RACE_STATUS.DECISION) return;
     const result = executeLap(race);
 
     if (!result.valid) {
+        completeSeasonRace(race);
+        autosave();
         renderRace();
         return;
     }
 
+    autosave();
     renderRace();
 
     const canvas =
@@ -379,12 +400,16 @@ function playLap(race) {
         gameState.team,
 
         function () {
-            if (gameState.race !== race) {
+            if (gameState.race !== race || race.status !== RACE_STATUS.ANIMATING) {
                 return;
             }
 
             completeLap(race);
+            if (race.status === RACE_STATUS.FINISHED) {
+                completeSeasonRace(race);
+            }
 
+            autosave();
             renderRace();
         }
     );
@@ -417,6 +442,7 @@ function renderRaceEnd(race) {
             <p class="eyebrow">RACE RESULT</p>
 
             <h1>${isFinished ? "P" + playerResult.position : "DNF"}</h1>
+            ${renderAwards(getRoundResult(race.seasonRound))}
             
             <p>
                 ${isFinished
@@ -441,7 +467,7 @@ function renderRaceEnd(race) {
             ${renderRaceAnalysis(race)}
 
             <button id="hq-button" class="primary-button">
-                RETURN TO HQ
+                ${t(gameState.season.completed ? "results.view" : "season.return")}
             </button>
 
         </section>
@@ -449,7 +475,10 @@ function renderRaceEnd(race) {
 
     document.getElementById("hq-button")
         .addEventListener("click", function () {
-            navigateTo("hq");
+            if (gameState.race !== race) return;
+            gameState.race = null;
+            autosave();
+            navigateTo(gameState.season.completed ? "season" : "hq");
         });
 }
 

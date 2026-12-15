@@ -103,7 +103,7 @@ export function evaluateConfiguration(
         : null;
 }
 
-function evaluateCached(session, configuration) {
+export function evaluateCached(session, configuration) {
 
     const key = configurationToGrid(
         configuration

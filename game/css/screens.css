@@ -1,3 +1,62 @@
+#save-notice {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    background: #48281e;
+    color: #fff;
+    padding: 12px;
+    text-align: center;
+}
+
+#save-notice button {
+    margin-left: 12px;
+    padding: 8px;
+}
+
+.pre-race-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr));
+    gap: 16px;
+}
+
+.pre-race-grid section {
+    padding: 20px;
+    background: var(--color-surface);
+    border-top: 2px solid #444;
+}
+
+.pre-race-grid h2 {
+    margin: 0 0 16px;
+    font-size: 19px;
+    color: var(--color-accent);
+}
+
+.pre-race-grid dl {
+    margin: 0;
+}
+
+.pre-race-grid dl div {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 6px 0;
+}
+
+.pre-race-grid dt {
+    color: #bbb;
+}
+
+.pre-race-grid dd {
+    margin: 0;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 600px) {
+    .page-screen.pre-race { padding: 20px; }
+    .pre-race button { width: 100%; }
+}
+
 .race-screen {
     max-width: 1200px;
     margin: 0 auto;
@@ -6,6 +65,8 @@
 
 .race-header {
     display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
     justify-content: space-between;
     align-items: center;
 }
@@ -97,6 +158,116 @@ button:disabled {
     .telemetry-item strong {
         font-size: 22px;
     }
+}
+
+.garage-upgrade {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 20px 0;
+    border-bottom: 1px solid #444;
+}
+
+.garage-upgrade p {
+    margin: 8px 0 0;
+    color: #bbb;
+}
+
+.garage-upgrade button:enabled {
+    color: var(--color-accent);
+    border-color: currentColor;
+}
+
+.season-results h1 {
+    font-size: clamp(36px, 6vw, 76px);
+    overflow-wrap: anywhere;
+}
+
+.season-metrics, .season-progress {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 2px;
+}
+
+.season-metrics div, .season-progress div {
+    padding: 16px;
+    background: var(--color-surface);
+}
+
+.season-results dt {
+    color: #bbb;
+    font-size: 14px;
+}
+
+.season-results dd {
+    margin: 8px 0 0;
+    font-size: 20px;
+    font-variant-numeric: tabular-nums;
+}
+
+.season-metrics dd {
+    color: var(--color-accent);
+    font-size: 30px;
+    font-weight: bold;
+}
+
+.season-report {
+    display: grid;
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    gap: 32px;
+}
+
+.season-report h2 {
+    font-size: 20px;
+    margin: 24px 0 12px;
+}
+
+.season-report article {
+    border-bottom: 1px solid #444;
+    padding-top: 12px;
+}
+
+@media (max-width: 780px) {
+    .season-report { grid-template-columns: minmax(0, 1fr); gap: 0; }
+    .page-screen:has(.season-results) { padding: 16px; }
+    .page-screen:has(.season-results) .navigation { flex-wrap: wrap; margin-bottom: 24px; }
+    .page-screen:has(.season-results) button { padding: 12px; }
+}
+
+.championship {
+    max-width: 680px;
+    overflow-x: auto;
+}
+
+.championship table {
+    width: 100%;
+    border-collapse: collapse;
+    font-variant-numeric: tabular-nums;
+}
+
+.championship caption {
+    text-align: left;
+    margin: 24px 0 12px;
+    font-size: 20px;
+    font-weight: bold;
+}
+
+.championship th,
+.championship td {
+    padding: 12px 8px;
+    border-bottom: 1px solid #444;
+    text-align: right;
+}
+
+.championship tr > :nth-child(2) {
+    text-align: left;
+}
+
+.championship .player-row,
+.race-awards {
+    color: var(--color-accent);
 }
 
 .standings {

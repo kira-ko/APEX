@@ -1,9 +1,12 @@
+import { buildStandings } from "../systems/championship.js";
+
 export function createInitialState() {
+    const teamName = "APEX Racing";
     return {
         saveVersion: 1,
 
         team: {
-            name: "APEX Racing",
+            name: teamName,
             color: "#d7ff3f",
             budget: 10000,
             points: 0
@@ -25,8 +28,9 @@ export function createInitialState() {
 
         season: {
             currentRound: 1,
+            completed: false,
             results: [],
-            standings: []
+            standings: buildStandings(teamName, [])
         },
 
         race: null,

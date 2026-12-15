@@ -1,33 +1,49 @@
 import { gameState } from "../core/state.js";
 import { navigateTo } from "../core/router.js";
-import { TRACKS } from "../data/tracks.js";
-import { startRace } from "../systems/race.js";
+import { t } from "../core/i18n.js";
+import { getSeasonCalendar, resumeSeasonRace } from "../systems/season.js";
+import { RACE_STATUS } from "../systems/race.js";
 
 export function renderHQ() {
     const app = document.getElementById("app");
+    const calendar = getSeasonCalendar();
+    const current = calendar.find(entry => entry.status === "CURRENT");
+    const race = gameState.race;
+    const suspended = race?.status === RACE_STATUS.SUSPENDED;
+    const player = gameState.season.standings.find(row => row.id === "player");
 
     app.innerHTML = `
         <section class="page-screen">
 
             <nav class="navigation">
-                <button class="active">HQ</button>
-                <button id="garage-button">GARAGE</button>
-                <button id="season-button">SEASON</button>
+                <button class="active">${t("season.hq")}</button>
+                <button id="garage-button">${t("season.garage")}</button>
+                <button id="season-button">${t("season.season")}</button>
             </nav>
 
-            <p class="eyebrow">TEAM HEADQUARTERS</p>
+            <p class="eyebrow">${t("season.team")}</p>
 
             <h1>${gameState.team.name}</h1>
 
-            <p>Budget: ${gameState.team.budget}</p>
-            <p>Points: ${gameState.team.points}</p>
-            <p>Round: ${gameState.season.currentRound}</p>
-
-            <button id="race-button" class="primary-button">
-                START RACE →
-            </button>
-
-            <button id="menu-button">MAIN MENU</button>
+            <p>${t("season.budget")}: ${gameState.team.budget}</p>
+            <p>${t("season.points")}: ${gameState.team.points}</p>
+            ${gameState.season.results.length
+                ? `<p>${t("season.position")}: ${player.rank}</p>` : ""}
+            ${current ? `
+                <h2>${t("season.round")} ${current.round} / ${calendar.length}</h2>
+                <p>${current.track.name} · ${t("season.laps")}: ${current.track.laps}</p>
+                ${suspended ? `
+                    <p>${t("preRace.paused")} · ${t("race.lap")} ${race.lap} / ${race.track.laps}</p>
+                    <button id="resume-button" class="primary-button">${t("preRace.resume")} →</button>
+                ` : `
+                    <button id="race-button" class="primary-button">${t("preRace.briefing")} →</button>
+                `}
+            ` : `
+                <h2>${t("season.done")}</h2>
+                <p>${t("season.count")}: ${gameState.season.results.length} / ${calendar.length}</p>
+                <button id="results-button" class="primary-button">${t("results.view")} →</button>
+            `}
+            <button id="menu-button">${t("season.menu")}</button>
 
         </section>
     `;
@@ -47,10 +63,13 @@ export function renderHQ() {
             navigateTo("menu");
         });
 
-    document.getElementById("race-button")
-    .addEventListener("click", function () {
-        startRace(TRACKS[0]);
-
-        navigateTo("race");
+    document.getElementById("race-button")?.addEventListener("click", function () {
+        navigateTo("preRace");
     });
+
+    document.getElementById("resume-button")?.addEventListener("click", function () {
+        if (resumeSeasonRace(race)) navigateTo("race");
+    });
+
+    document.getElementById("results-button")?.addEventListener("click", () => navigateTo("season"));
 }

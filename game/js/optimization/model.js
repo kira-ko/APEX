@@ -1,5 +1,6 @@
 import {
     RACE_SETTINGS,
+    DEVELOPMENT_SETTINGS,
     DRIVING_MODES
 } from "../data/settings.js";
 
@@ -30,16 +31,17 @@ export function calculateConfigurationGain(configuration, track) {
     return baseGain + bonus1 + bonus2;
 }
 
-export function calculateFuelConsumption(configuration, mode) {
+export function calculateFuelConsumption(configuration, mode, development) {
     const baseConsumption = DRIVING_MODES[mode].fuelConsumption;
 
     const consumption =
-        baseConsumption * (0.8 + 0.4 * configuration.p);
+        baseConsumption * (0.8 + 0.4 * configuration.p)
+        * (1 - ((development?.engine ?? 1) - 1) * DEVELOPMENT_SETTINGS.engine.fuelReduction);
 
     return Math.ceil(consumption - 1e-9);
 }
 
-export function calculateTyreWear(configuration, track, mode) {
+export function calculateTyreWear(configuration, track, mode, development) {
     const { a, h } = configuration;
 
     const baseWear = DRIVING_MODES[mode].tyreWear;
@@ -51,7 +53,8 @@ export function calculateTyreWear(configuration, track, mode) {
         track.tyreWearFactor
         * baseWear
         * (1 + suspensionDifference ** 2)
-        * (1.15 - 0.3 * a);
+        * (1.15 - 0.3 * a)
+        * (1 - ((development?.suspension ?? 1) - 1) * DEVELOPMENT_SETTINGS.suspension.wearReduction);
 
     return Math.ceil(wear - 1e-9);
 }
@@ -68,7 +71,8 @@ export function calculateLapTime(
     track,
     mode,
     tyres,
-    pitStop
+    pitStop,
+    development
 ) {
     const configurationGain =
         calculateConfigurationGain(configuration, track);
@@ -81,7 +85,14 @@ export function calculateLapTime(
         ? RACE_SETTINGS.pitStopTime
         : 0;
 
+    const developmentGain =
+        ((development?.engine ?? 1) - 1) * DEVELOPMENT_SETTINGS.engine.seconds
+        + ((development?.aerodynamics ?? 1) - 1)
+            * DEVELOPMENT_SETTINGS.aerodynamics.cornerSeconds * (1 - track.highSpeedRatio)
+        + ((development?.suspension ?? 1) - 1) * DEVELOPMENT_SETTINGS.suspension.seconds;
+
     return track.baseLapTime
+        - developmentGain
         - configurationGain
         + modeModifier
         + tyrePenalty
@@ -114,10 +125,10 @@ export function simulateLap(state, action, car, track) {
         : state.tyres;
 
     const fuelConsumption =
-        calculateFuelConsumption(configuration, mode);
+        calculateFuelConsumption(configuration, mode, car.development);
 
     const tyreWear =
-        calculateTyreWear(configuration, track, mode);
+        calculateTyreWear(configuration, track, mode, car.development);
 
     if (state.fuel < fuelConsumption) {
         return {
@@ -138,7 +149,8 @@ export function simulateLap(state, action, car, track) {
         track,
         mode,
         startingTyres,
-        pitStop
+        pitStop,
+        car.development
     );
 
     const nextState = {

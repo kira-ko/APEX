@@ -19,6 +19,7 @@ import {
 export const RACE_STATUS = {
     PRE_RACE: "PRE_RACE",
     DECISION: "DECISION",
+    SUSPENDED: "SUSPENDED",
     CALCULATING: "CALCULATING",
     ANIMATING: "ANIMATING",
     FINISHED: "FINISHED",
@@ -222,7 +223,7 @@ export function getAvailableActions(race) {
     return actions;
 }
 
-export function getRaceStandings(race) {
+export function getRaceStandings(race, team = gameState.team) {
     const time = race.totalTime;
 
     const raceEnded =
@@ -232,8 +233,8 @@ export function getRaceStandings(race) {
     const participants = [
         {
             id: "player",
-            name: gameState.team.name,
-            color: gameState.team.color,
+            name: team.name,
+            color: team.color,
 
             progress: race.lap - 1,
             totalTime: race.totalTime,

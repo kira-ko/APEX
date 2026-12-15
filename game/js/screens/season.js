@@ -1,28 +1,87 @@
 import { gameState } from "../core/state.js";
+import { t } from "../core/i18n.js";
+import { getSeasonCalendar } from "../systems/season.js";
+import { getSeasonSummary } from "../systems/championship.js";
+import { renderSeasonResults } from "./seasonResults.js";
+import { startNew } from "./menu.js";
+import { RACE_STATUS } from "../systems/race.js";
 import { navigateTo } from "../core/router.js";
+import { renderAwards } from "./awards.js";
+
+function renderRound({ round, track, status, result }) {
+    let outcome = "";
+    if (result) {
+        outcome = result.status === RACE_STATUS.DNF
+            ? t("season.dnf") : "P" + result.position;
+    }
+
+    return `
+        <article>
+            <h2>${t("season.round")} ${round} · ${track.name}</h2>
+            <p>${t("season." + status)} ${outcome ? "· " + outcome : ""}</p>
+            ${renderAwards(result)}
+        </article>
+    `;
+}
+
+function renderChampionship({ standings, results }) {
+    return `
+        <div class="championship">
+            <table>
+                <caption>${t("season.table")}</caption>
+                <thead><tr>
+                    <th scope="col">${t("season.rank")}</th>
+                    <th scope="col">${t("season.name")}</th>
+                    <th scope="col">${t("season.wins")}</th>
+                    <th scope="col">${t("season.points")}</th>
+                </tr></thead>
+                <tbody>
+                    ${standings.map(row => `
+                        <tr class="${row.id === "player" ? "player-row" : ""}">
+                            <td>${results.length ? row.rank : "—"}</td>
+                            <th scope="row">${row.name}</th>
+                            <td>${row.finishes[0]}</td>
+                            <td><strong>${row.points}</strong></td>
+                        </tr>
+                    `).join("")}
+                </tbody>
+            </table>
+        </div>
+        <p class="muted">${t("season.ties")}</p>
+    `;
+}
 
 export function renderSeason() {
     const app = document.getElementById("app");
+    const calendar = getSeasonCalendar();
+    const summary = getSeasonSummary(gameState);
 
     app.innerHTML = `
         <section class="page-screen">
 
             <nav class="navigation">
-                <button id="hq-button">HQ</button>
-                <button id="garage-button">GARAGE</button>
-                <button class="active">SEASON</button>
+                <button id="hq-button">${t("season.hq")}</button>
+                <button id="garage-button">${t("season.garage")}</button>
+                <button class="active">${t("season.season")}</button>
             </nav>
 
-            <p class="eyebrow">CHAMPIONSHIP</p>
-
-            <h1>Season 01</h1>
-
-            <p>Current round: ${gameState.season.currentRound}</p>
-            <p>Team points: ${gameState.team.points}</p>
-            <p>Completed races: ${gameState.season.results.length}</p>
+            ${summary ? renderSeasonResults(summary, calendar, renderChampionship(gameState.season)) : `
+                <p class="eyebrow">${t("season.title")}</p>
+                <h1>${t("season.season")} 01</h1>
+                <p>${t("season.points")}: ${gameState.team.points}</p>
+                <p>${t("season.count")}: ${gameState.season.results.length} / ${calendar.length}</p>
+                ${renderChampionship(gameState.season)}
+                ${calendar.map(renderRound).join("")}
+            `}
 
         </section>
     `;
+
+    if (summary) {
+        window.scrollTo(0, 0);
+        document.getElementById("new-season").addEventListener("click", startNew);
+        document.getElementById("menu-button").addEventListener("click", () => navigateTo("menu"));
+    }
 
     document.getElementById("hq-button")
         .addEventListener("click", function () {

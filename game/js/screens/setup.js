@@ -1,14 +1,14 @@
 import { gameState } from "../core/state.js";
+import { autosave } from "./saveNotice.js";
 
 import { navigateTo } from "../core/router.js";
 
 import { t } from "../core/i18n.js";
 
-import { TRACKS } from "../data/tracks.js";
-
 import {
 
-    createSetupSession,
+    openRoundSetup,
+    SETUP_SETTINGS,
 
     canRunSetupAction,
 
@@ -152,22 +152,15 @@ export function renderSetup() {
 
     const app = document.getElementById("app");
 
-    if (!gameState.setupSession) {
-
-        gameState.setupSession = createSetupSession(
-
-            gameState.car,
-
-            TRACKS[0],
-
-            42
-        );
+    const session = openRoundSetup();
+    if (!session) {
+        navigateTo(gameState.race ? "race" : "garage");
+        return;
     }
-
-    const session = gameState.setupSession;
 
     const improvement =
         session.initialTime - session.bestTime;
+    autosave();
 
     app.innerHTML = `
 
@@ -182,6 +175,7 @@ export function renderSetup() {
                     </p>
 
                     <h1>${t("setup.title")}</h1>
+                    <p>${t("season.round")} ${session.round} · ${session.track.name}</p>
 
                 </div>
 
@@ -203,7 +197,7 @@ export function renderSetup() {
                     </span>
 
                     <strong>
-                        ${session.resources}
+                        ${session.resources} / ${SETUP_SETTINGS.initialResources}
                     </strong>
 
                 </div>
@@ -234,6 +228,11 @@ export function renderSetup() {
 
             </div>
 
+
+            <p class="muted">${t("setup.roundQuota")}</p>
+            ${!session.finalized && !canRunSetupAction(session, "EXPLORE")
+                && !canRunSetupAction(session, "REFINE") && !canRunSetupAction(session, "REHEAT")
+                ? `<p>${t("setup.noResources")}</p>` : ""}
 
             <div class="setup-comparison">
 
@@ -388,6 +387,7 @@ function bindSetupControls(session) {
 
             renderSetup();
         });
+    }
 
     document.getElementById("setup-finalize")
         .addEventListener("click", function () {
@@ -412,7 +412,6 @@ function bindSetupControls(session) {
                 renderSetup();
             }
         });
-    }
 
     document.getElementById("garage-return")
         .addEventListener("click", function () {

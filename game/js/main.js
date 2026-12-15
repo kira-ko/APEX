@@ -1,5 +1,7 @@
 import { gameState } from "./core/state.js";
+import { saves } from "./core/save.js";
 import { renderRace } from "./screens/race.js";
+import { renderPreRace } from "./screens/preRace.js";
 
 import {
     registerScreen,
@@ -21,10 +23,12 @@ registerScreen("garage", renderGarage);
 registerScreen("season", renderSeason);
 
 registerScreen("race", renderRace);
+registerScreen("preRace", renderPreRace);
 
 registerScreen("setup", renderSetup);
 
 initLanguage();
+saves.load();
 navigateTo("menu");
 
 console.log("APEX initialized");

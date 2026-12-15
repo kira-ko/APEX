@@ -287,3 +287,19 @@ Configuration B: 624.86157 s
 - Обучение и сообщения инженера не реализованы.
 - Имитация отжига ещё не подключена.
 - Требуются локализация и адаптивная вёрстка.
+
+### Block 05 — Simulated Annealing
+
+Status: COMPLETE
+
+- Implemented simulated annealing algorithm.
+- Integrated Bellman objective function.
+- Implemented exploration, refinement and reheating.
+- Added limited testing resources.
+- Implemented Setup Lab interface.
+- Added best configuration installation.
+- Integrated optimized configuration into race simulation.
+- Added RU/EN localization for Setup Lab.
+- Completed grid search and statistical benchmark.
+- Passed 9/9 automated annealing tests.
+- Verified end-to-end race integration.

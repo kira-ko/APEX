@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>APEX — Annealing Tests</title>
+
+    <link rel="icon" href="data:,">
+
+    <style>
+        body {
+            background: #111111;
+            color: #f5f5f5;
+            font-family: monospace;
+            padding: 32px;
+        }
+
+        .passed {
+            color: #d7ff3f;
+        }
+
+        .failed {
+            color: #ff5555;
+        }
+
+        #summary {
+            margin-top: 32px;
+            font-size: 20px;
+        }
+    </style>
+
+</head>
+
+<body>
+
+    <h1>APEX / Simulated Annealing</h1>
+
+    <p>Car configuration optimization tests</p>
+
+    <div id="results"></div>
+
+    <div id="summary"></div>
+
+    <script type="module" src="./annealing.test.js"></script>
+
+</body>
+</html>

@@ -1,4 +1,5 @@
 import { gameState } from "./core/state.js";
+import { renderRace } from "./screens/race.js";
 
 import {
     registerScreen,
@@ -14,6 +15,8 @@ registerScreen("menu", renderMenu);
 registerScreen("hq", renderHQ);
 registerScreen("garage", renderGarage);
 registerScreen("season", renderSeason);
+
+registerScreen("race", renderRace);
 
 navigateTo("menu");
 

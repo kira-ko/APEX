@@ -1,5 +1,7 @@
 import { gameState } from "../core/state.js";
 import { navigateTo } from "../core/router.js";
+import { TRACKS } from "../data/tracks.js";
+import { startRace } from "../systems/race.js";
 
 export function renderHQ() {
     const app = document.getElementById("app");
@@ -21,6 +23,10 @@ export function renderHQ() {
             <p>Points: ${gameState.team.points}</p>
             <p>Round: ${gameState.season.currentRound}</p>
 
+            <button id="race-button" class="primary-button">
+                START RACE →
+            </button>
+
             <button id="menu-button">MAIN MENU</button>
 
         </section>
@@ -40,4 +46,11 @@ export function renderHQ() {
         .addEventListener("click", function () {
             navigateTo("menu");
         });
+
+    document.getElementById("race-button")
+    .addEventListener("click", function () {
+        startRace(TRACKS[0]);
+
+        navigateTo("race");
+    });
 }

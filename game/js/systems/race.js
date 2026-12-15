@@ -1,0 +1,335 @@
+import { gameState } from "../core/state.js";
+
+import {
+    RACE_SETTINGS,
+    DRIVING_MODES
+} from "../data/settings.js";
+
+import { simulateLap } from "../optimization/model.js";
+
+import {
+    prepareOpponentTimelines
+} from "./opponents.js";
+
+import {
+    getProgressAtTime,
+    getTimeAtProgress
+} from "./timeline.js";
+
+export const RACE_STATUS = {
+    PRE_RACE: "PRE_RACE",
+    DECISION: "DECISION",
+    CALCULATING: "CALCULATING",
+    ANIMATING: "ANIMATING",
+    FINISHED: "FINISHED",
+    DNF: "DNF"
+};
+
+export function createRace(track, car) {
+    return {
+        status: RACE_STATUS.PRE_RACE,
+
+        track: { ...track },
+
+        car: {
+            development: { ...car.development },
+            configuration: { ...car.configuration }
+        },
+
+        lap: 1,
+
+        fuel: RACE_SETTINGS.initialFuel,
+        tyres: RACE_SETTINGS.initialTyres,
+
+        totalTime: 0,
+
+        actionHistory: [],
+
+        selectedAction: {
+            mode: "BALANCED",
+            pitStop: false
+        },
+
+        opponents: prepareOpponentTimelines(track),
+        pendingResult: null,
+
+        dnfReason: null
+    };
+}
+
+export function startRace(track) {
+    gameState.race = createRace(
+        track,
+        gameState.car
+    );
+
+    gameState.race.status = RACE_STATUS.DECISION;
+
+    return gameState.race;
+}
+
+export function selectDrivingMode(race, mode) {
+    if (race.status !== RACE_STATUS.DECISION) {
+        return false;
+    }
+
+    if (!Object.hasOwn(DRIVING_MODES, mode)) {
+        return false;
+    }
+
+    race.selectedAction.mode = mode;
+
+    return true;
+}
+
+export function togglePitStop(race) {
+    if (race.status !== RACE_STATUS.DECISION) {
+        return false;
+    }
+
+    race.selectedAction.pitStop =
+        !race.selectedAction.pitStop;
+
+    return true;
+}
+
+export function executeLap(race) {
+    if (race.status !== RACE_STATUS.DECISION) {
+        return {
+            valid: false,
+            reason: "RACE_NOT_READY"
+        };
+    }
+
+    race.status = RACE_STATUS.CALCULATING;
+
+    const stateBefore = {
+        lap: race.lap,
+        fuel: race.fuel,
+        tyres: race.tyres
+    };
+
+    const action = {
+        mode: race.selectedAction.mode,
+        pitStop: race.selectedAction.pitStop
+    };
+
+    const result = simulateLap(
+        stateBefore,
+        action,
+        race.car,
+        race.track
+    );
+
+    if (!result.valid) {
+        race.status = RACE_STATUS.DNF;
+        race.dnfReason = result.reason;
+
+        return result;
+    }
+
+    race.pendingResult = {
+        stateBefore: stateBefore,
+        action: action,
+        result: result
+    };
+
+    race.status = RACE_STATUS.ANIMATING;
+
+    return result;
+}
+
+export function completeLap(race) {
+    if (race.status !== RACE_STATUS.ANIMATING) {
+        return false;
+    }
+
+    if (race.pendingResult === null) {
+        return false;
+    }
+
+    const pending = race.pendingResult;
+    const result = pending.result;
+
+    race.lap = result.nextState.lap;
+    race.fuel = result.nextState.fuel;
+    race.tyres = result.nextState.tyres;
+
+    race.totalTime += result.lapTime;
+
+    race.actionHistory.push({
+        lap: pending.stateBefore.lap,
+
+        stateBefore: pending.stateBefore,
+
+        action: pending.action,
+
+        lapTime: result.lapTime,
+
+        fuelConsumption: result.fuelConsumption,
+        tyreWear: result.tyreWear,
+
+        stateAfter: { ...result.nextState }
+    });
+
+    race.pendingResult = null;
+
+    race.selectedAction.pitStop = false;
+
+    if (race.lap > race.track.laps) {
+        race.status = RACE_STATUS.FINISHED;
+    } else {
+        race.status = RACE_STATUS.DECISION;
+    }
+
+    return true;
+}
+
+export function getAvailableActions(race) {
+    const actions = [];
+
+    const state = {
+        lap: race.lap,
+        fuel: race.fuel,
+        tyres: race.tyres
+    };
+
+    for (const mode of Object.keys(DRIVING_MODES)) {
+        for (const pitStop of [false, true]) {
+            const action = {
+                mode: mode,
+                pitStop: pitStop
+            };
+
+            const result = simulateLap(
+                state,
+                action,
+                race.car,
+                race.track
+            );
+
+            actions.push({
+                mode: mode,
+                pitStop: pitStop,
+                valid: result.valid,
+                reason: result.valid
+                    ? null
+                    : result.reason
+            });
+        }
+    }
+
+    return actions;
+}
+
+export function getRaceStandings(race) {
+    const time = race.totalTime;
+
+    const raceEnded =
+        race.status === RACE_STATUS.FINISHED
+        || race.status === RACE_STATUS.DNF;
+
+    const participants = [
+        {
+            id: "player",
+            name: gameState.team.name,
+            color: gameState.team.color,
+
+            progress: race.lap - 1,
+            totalTime: race.totalTime,
+            history: race.actionHistory,
+
+            status: race.status,
+            isPlayer: true
+        }
+    ];
+
+    for (const opponent of race.opponents) {
+        const hasEnded =
+            time >= opponent.totalTime;
+
+        participants.push({
+            id: opponent.id,
+            name: opponent.name,
+            color: opponent.color,
+
+            progress: raceEnded
+                ? opponent.lap - 1
+                : getProgressAtTime(
+                    opponent.actionHistory,
+                    time
+                ),
+
+            totalTime: opponent.totalTime,
+            history: opponent.actionHistory,
+
+            status: raceEnded || hasEnded
+                ? opponent.status
+                : "RACING",
+
+            isPlayer: false
+        });
+    }
+
+    participants.sort(function (a, b) {
+        const aDNF = a.status === "DNF";
+        const bDNF = b.status === "DNF";
+
+        if (aDNF !== bDNF) {
+            return aDNF ? 1 : -1;
+        }
+
+        if (a.progress !== b.progress) {
+            return b.progress - a.progress;
+        }
+
+        if (
+            a.status === "FINISHED"
+            && b.status === "FINISHED"
+        ) {
+            return a.totalTime - b.totalTime
+                || a.id.localeCompare(b.id);
+        }
+
+        return a.id.localeCompare(b.id);
+    });
+
+    const leader = participants[0];
+
+    return participants.map(function (entry, index) {
+        let gap = null;
+
+        if (
+            entry.status !== "DNF"
+            && leader.status !== "DNF"
+        ) {
+            const leaderTime = getTimeAtProgress(
+                leader.history,
+                entry.progress
+            );
+
+            const entryTime = getTimeAtProgress(
+                entry.history,
+                entry.progress
+            );
+
+            if (
+                leaderTime !== null
+                && entryTime !== null
+            ) {
+                gap = Math.max(
+                    0,
+                    entryTime - leaderTime
+                );
+            }
+        }
+
+        return {
+            ...entry,
+
+            completedLaps: Math.floor(entry.progress),
+            position: index + 1,
+            gap: gap
+        };
+    });
+}

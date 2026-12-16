@@ -53,8 +53,80 @@
 }
 
 @media (max-width: 600px) {
+    .page-screen { padding: 20px; }
+    .navigation { flex-wrap: wrap; gap: 6px; margin-bottom: 24px; }
+    .navigation button { padding: 12px 10px; }
+    .race-analysis .strategy-metrics { grid-template-columns: 1fr; }
+    .standings .standing-row { grid-template-columns: 28px 12px minmax(0, 1fr) 76px; gap: 6px; }
+    .standing-row strong { overflow-wrap: anywhere; }
     .page-screen.pre-race { padding: 20px; }
     .pre-race button { width: 100%; }
+}
+
+.testing {
+    max-width: 960px;
+    line-height: 1.5;
+}
+
+.testing h1 {
+    font-size: clamp(36px, 7vw, 80px);
+    line-height: 1.05;
+    overflow-wrap: anywhere;
+}
+
+#engineer {
+    padding: 18px;
+    background: var(--color-surface);
+    border-left: 2px solid var(--color-accent);
+    line-height: 1.5;
+}
+
+#engineer:empty { display: none; }
+#engineer summary { cursor: pointer; }
+#engineer button { padding: 10px 12px; margin: 4px 4px 4px 0; }
+#engineer button + details { margin-top: 12px; }
+
+#training-review { margin-top: 28px; }
+.review-metrics, .review-laps {
+    display: grid;
+    gap: 8px;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr));
+}
+.review-metrics > div { background: var(--color-surface); padding: 14px; }
+.review-metrics strong {
+    display: block;
+    color: var(--color-accent);
+    font-size: 20px;
+    font-variant-numeric: tabular-nums;
+}
+.review-laps { grid-template-columns: repeat(auto-fit, minmax(124px, 1fr)); }
+.review-laps button { padding: 12px 6px; }
+.review-laps small { display: block; margin-top: 6px; letter-spacing: normal; }
+.review-laps [aria-pressed="true"] { color: #111; background: var(--color-accent); }
+#review-decision button { margin-bottom: 8px; }
+.review-plan { margin-top: 16px; border-top: 1px solid #444; padding-top: 16px; }
+.review-plan summary { color: var(--color-accent); cursor: pointer; }
+.review-plan table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+.review-plan th, .review-plan td { padding: 8px 4px; text-align: left; border-bottom: 1px solid #444; }
+
+#training-experiments summary { margin-bottom: 12px; }
+#training-experiments button { margin: 8px 4px 4px 0; }
+#training-experiments [role="status"] strong,
+.exercise-best, .memo-reading strong { color: var(--color-accent); }
+#exercise-step input { accent-color: var(--color-accent); }
+#exercise-step td label { display: block; cursor: pointer; }
+.exercise-sum { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin: 16px 0; }
+.exercise-sum input {
+    width: 120px;
+    background: var(--color-surface);
+    color: var(--color-text);
+    border: 1px solid var(--color-muted);
+    padding: 10px;
+    font: inherit;
+}
+@media (max-width: 600px) {
+    #exercise-step table { table-layout: fixed; font-size: 13px; overflow-wrap: anywhere; }
+    #exercise-step th:first-child { width: 34%; }
 }
 
 .race-screen {
@@ -83,7 +155,7 @@
 
 .race-telemetry {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: 1fr 1fr 1.5fr;
     gap: 32px;
     margin: 40px 0;
 }
@@ -366,6 +438,40 @@ button:disabled {
     background: rgb(0 0 0 / 75%);
 }
 
+.comparison { line-height: 1.45; }
+.strategy-lab .strategy-header { flex-wrap: wrap; align-items: center; }
+.strategy-lab .strategy-header h2 { font-size: clamp(24px, 4vw, 32px); margin: 0; }
+.comparison button { padding: 10px 12px; letter-spacing: normal; }
+.comparison input { accent-color: var(--color-accent); }
+.comparison .lab-state, .comparison legend, #lab-feedback strong { color: var(--color-accent); }
+.lab-pair {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr));
+    gap: 12px;
+}
+.comparison fieldset {
+    min-width: 0;
+    margin: 0;
+    padding: 12px;
+    border: 1px solid #444;
+    background: var(--color-surface);
+}
+.lab-pair button { margin: 2px 0; }
+.lab-pair button[aria-pressed="true"] { background: var(--color-accent); color: #111; }
+.lab-pair button:disabled { opacity: 0.8; }
+.lab-pair .strategy-pit { margin: 12px 0 0; }
+.comparison .lab-prediction { margin: 16px 0; }
+.lab-prediction label { display: inline-block; padding: 4px; cursor: pointer; }
+.comparison .primary-button { margin: 0; }
+.lab-result { font-size: 14px; margin-top: 16px; }
+.lab-result div { display: flex; justify-content: space-between; gap: 8px; padding: 5px 0; }
+.lab-result b { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.lab-result div:nth-child(3) { border-top: 1px solid #666; }
+.lab-result div:nth-child(4) { color: var(--color-accent); }
+.lab-result p { margin: 8px 0 0; }
+#lab-feedback summary { cursor: pointer; }
+#lab-feedback button { margin-top: 6px; }
+
 .strategy-header {
     display: flex;
     justify-content: space-between;
@@ -462,6 +568,9 @@ button:disabled {
         gap: 8px;
     }
 
+    .strategy-lab .strategy-metrics { grid-template-columns: 1fr; }
+    .strategy-lab .strategy-metrics > div { flex-direction: row; justify-content: space-between; align-items: center; }
+
     .strategy-lab .mode-buttons button {
         flex: 1 1 auto;
         padding: 12px;
@@ -520,10 +629,10 @@ button:disabled {
 
 .analysis-table-row {
     display: grid;
-    grid-template-columns: 35px 100px 40px 50px 60px 1fr;
+    grid-template-columns: 42px 95px 82px 72px 60px 1fr;
     gap: 12px;
 
-    min-width: 440px;
+    min-width: 520px;
     padding: 12px 0;
 
     border-bottom: 1px solid var(--color-surface);
@@ -662,3 +771,7 @@ button:disabled {
         width: 100%;
     }
 }
+.guide-dialog { position: fixed; inset: auto 1rem 1rem auto; z-index: 4; width: min(24rem, calc(100vw - 2rem)); box-sizing: border-box; padding: 1rem; background: #18212a; color: white; border: 1px solid currentColor; }
+.guide-highlight { outline: 3px solid #ffc760; outline-offset: 2px; }
+body:has(dialog.comparison[open]) .engineer-forecast,
+body:has(dialog.comparison[open]) .guide-dialog { visibility: hidden; }

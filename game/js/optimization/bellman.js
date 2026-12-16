@@ -12,7 +12,7 @@ const ACTIONS = Object.keys(DRIVING_MODES)
         });
     });
 
-export function solveBellman(initialState, car, track) {
+function createSolver(car, track) {
     const memo = new Map();
 
     function getKey(state) {
@@ -80,8 +80,23 @@ export function solveBellman(initialState, car, track) {
         return bestValue;
     }
 
-    // Calculate the optimal remaining time
+    return { solve, memo, getKey };
+}
 
+// Each batch owns its cache. Count actual new nonterminal states, including
+// recursive calls, and distinguish a cached root from a terminal return.
+export function evaluateBellmanStates(states, car, track) {
+    const { solve, memo, getKey } = createSolver(car, track);
+    return states.map(state => {
+        const before = memo.size;
+        const reused = memo.has(getKey(state));
+        const minimumTime = solve(state);
+        return { minimumTime, reused, newStates: memo.size - before };
+    });
+}
+
+export function solveBellman(initialState, car, track) {
+    const { solve, memo, getKey } = createSolver(car, track);
     const minimumTime = solve(initialState);
 
     // Check whether finishing is possible

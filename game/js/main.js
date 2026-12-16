@@ -9,6 +9,7 @@ import {
 } from "./core/router.js";
 
 import { renderMenu } from "./screens/menu.js";
+import { renderTraining } from "./screens/training.js";
 import { renderHQ } from "./screens/hq.js";
 import { renderGarage } from "./screens/garage.js";
 import { renderSeason } from "./screens/season.js";
@@ -18,6 +19,9 @@ import { initLanguage } from "./core/i18n.js";
 import { renderSetup } from "./screens/setup.js";
 
 registerScreen("menu", renderMenu);
+registerScreen("preseason", () => renderTraining(() => navigateTo("hq")));
+registerScreen("training", () => renderTraining());
+registerScreen("guidedHQ", () => renderHQ(true));
 registerScreen("hq", renderHQ);
 registerScreen("garage", renderGarage);
 registerScreen("season", renderSeason);

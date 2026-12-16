@@ -1,6 +1,8 @@
 import { navigateTo } from "../core/router.js";
 import { gameState } from "../core/state.js";
 import { saves } from "../core/save.js";
+import { learning } from "../core/learning.js";
+import { TRAINING_SCENARIO } from "../systems/training.js";
 import { showSaveNotice } from "./saveNotice.js";
 import { RACE_STATUS } from "../systems/race.js";
 
@@ -55,6 +57,7 @@ export function renderMenu() {
 
             </button>
 
+            <button id="training-button">${t("training.menu")}</button>
             ${saves.active ? `
                 <p>${t("season.round")} ${gameState.season.currentRound} ·
                     ${t("season.points")}: ${gameState.team.points} ·
@@ -77,6 +80,7 @@ export function renderMenu() {
         navigateTo(debrief ? "race" : completed ? "season" : "hq");
     });
     document.getElementById("new-season")?.addEventListener("click", startNew);
+    document.getElementById("training-button").onclick = () => navigateTo("training");
 
     for (const button of app.querySelectorAll("[data-language]")) {
 
@@ -92,6 +96,16 @@ export function renderMenu() {
 export function startNew() {
     const overwrite = saves.active || ["corrupt", "version"].includes(saves.issue);
     if (overwrite && !window.confirm(t(saves.active ? "save.confirm" : "save.replace"))) return;
-    if (saves.newSeason(true)) navigateTo("hq");
-    showSaveNotice();
+    const app = document.getElementById("app");
+    app.innerHTML = `<section class="start-screen"><h1>${t("save.new")}</h1>
+        <button id="guided">${t("guide.guided")}</button><button id="direct">${t("guide.direct")}</button>
+        <button id="back">${t("season.menu")}</button></section>`;
+    app.querySelector("#back").onclick = renderMenu;
+    function begin(guided) {
+        if (!saves.newSeason(true)) return showSaveNotice();
+        if (!guided) learning.skip(TRAINING_SCENARIO);
+        navigateTo(guided ? "guidedHQ" : "hq");
+    }
+    app.querySelector("#guided").onclick = () => begin(true);
+    app.querySelector("#direct").onclick = () => begin(false);
 }

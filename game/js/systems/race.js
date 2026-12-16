@@ -16,6 +16,11 @@ import {
     getTimeAtProgress
 } from "./timeline.js";
 
+export const RACE_TYPE = Object.freeze({
+    SEASON: "SEASON",
+    TRAINING: "TRAINING"
+});
+
 export const RACE_STATUS = {
     PRE_RACE: "PRE_RACE",
     DECISION: "DECISION",
@@ -26,21 +31,38 @@ export const RACE_STATUS = {
     DNF: "DNF"
 };
 
-export function createRace(track, car) {
-    return {
-        status: RACE_STATUS.PRE_RACE,
-
-        track: { ...track },
-
-        car: {
-            development: { ...car.development },
-            configuration: { ...car.configuration }
-        },
-
+export function createRace(track, car, {
+    type = RACE_TYPE.SEASON,
+    initialFuel = RACE_SETTINGS.initialFuel,
+    initialTyres = RACE_SETTINGS.initialTyres,
+    targetTimeExclusive = null
+} = {}) {
+    const initialState = Object.freeze({
         lap: 1,
+        fuel: initialFuel,
+        tyres: initialTyres
+    });
 
-        fuel: RACE_SETTINGS.initialFuel,
-        tyres: RACE_SETTINGS.initialTyres,
+    // Keep the historical inputs independent of the garage and the live GP.
+    const conditions = Object.freeze({
+        initialState,
+        track: Object.freeze({ ...track }),
+        car: Object.freeze({
+            development: Object.freeze({ ...car.development }),
+            configuration: Object.freeze({ ...car.configuration })
+        }),
+        goals: Object.freeze({ finishLaps: track.laps, targetTimeExclusive })
+    });
+
+    return {
+        type,
+        status: RACE_STATUS.PRE_RACE,
+        initialState,
+        conditions,
+        track: type === RACE_TYPE.TRAINING ? conditions.track : { ...track },
+        car: type === RACE_TYPE.TRAINING ? conditions.car : structuredClone(conditions.car),
+
+        ...initialState,
 
         totalTime: 0,
 
@@ -51,10 +73,11 @@ export function createRace(track, car) {
             pitStop: false
         },
 
-        opponents: prepareOpponentTimelines(track),
+        opponents: type === RACE_TYPE.TRAINING ? [] : prepareOpponentTimelines(track),
         pendingResult: null,
 
-        dnfReason: null
+        dnfReason: null,
+        failedAttempt: null
     };
 }
 
@@ -104,16 +127,16 @@ export function executeLap(race) {
 
     race.status = RACE_STATUS.CALCULATING;
 
-    const stateBefore = {
+    const stateBefore = Object.freeze({
         lap: race.lap,
         fuel: race.fuel,
         tyres: race.tyres
-    };
+    });
 
-    const action = {
+    const action = Object.freeze({
         mode: race.selectedAction.mode,
         pitStop: race.selectedAction.pitStop
-    };
+    });
 
     const result = simulateLap(
         stateBefore,
@@ -125,6 +148,14 @@ export function executeLap(race) {
     if (!result.valid) {
         race.status = RACE_STATUS.DNF;
         race.dnfReason = result.reason;
+        // An invalid attempt has no transition, lap time or committed lap.
+        race.failedAttempt = Object.freeze({
+            lap: stateBefore.lap,
+            stateBefore,
+            action,
+            elapsedBefore: race.totalTime,
+            reason: result.reason
+        });
 
         return result;
     }
@@ -156,10 +187,9 @@ export function completeLap(race) {
     race.fuel = result.nextState.fuel;
     race.tyres = result.nextState.tyres;
 
-    race.totalTime += result.lapTime;
-
-    race.actionHistory.push({
+    race.actionHistory.push(Object.freeze({
         lap: pending.stateBefore.lap,
+        elapsedBefore: race.totalTime,
 
         stateBefore: pending.stateBefore,
 
@@ -170,8 +200,10 @@ export function completeLap(race) {
         fuelConsumption: result.fuelConsumption,
         tyreWear: result.tyreWear,
 
-        stateAfter: { ...result.nextState }
-    });
+        stateAfter: Object.freeze({ ...result.nextState })
+    }));
+
+    race.totalTime += result.lapTime;
 
     race.pendingResult = null;
 

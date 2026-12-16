@@ -1,0 +1,57 @@
+import { t } from "../core/i18n.js";
+
+function formatMessage({ id, detail, values }) {
+    const explanation = t("engineer." + id);
+    if (!detail) return explanation;
+    const facts = t("engineer." + detail, values);
+    return facts + " " + explanation;
+}
+
+// Reuse the same engineer instance across renders of a single session.
+export function renderEngineer(host, engineer) {
+    host.replaceChildren();
+    if (!engineer.available()) return;
+    const message = engineer.current();
+    const forecast = engineer.forecast?.();
+    if (forecast) {
+        const line = document.createElement("p");
+        line.className = "engineer-forecast";
+        line.textContent = t("engineer." + forecast.key, forecast.values);
+        if (host.previousElementSibling?.matches(".engineer-forecast")) host.previousElementSibling.remove();
+        host.before(line);
+    }
+    if (message) {
+        const heading = document.createElement("strong");
+        heading.className = "eyebrow";
+        heading.textContent = t(engineer.reviewing() ? "engineer.history" : "engineer.title");
+        const text = document.createElement("p");
+        text.setAttribute("role", "status");
+        text.textContent = formatMessage(message);
+        const close = document.createElement("button");
+        close.type = "button";
+        close.textContent = t("engineer.close");
+        close.onclick = () => {
+            engineer.dismiss();
+            renderEngineer(host, engineer);
+        };
+        host.append(heading, text, close);
+        if (host.isConnected) engineer.shown(message);
+    }
+
+    const history = engineer.history();
+    if (!history.length) return;
+    const list = document.createElement("details");
+    const summary = document.createElement("summary");
+    summary.textContent = t("engineer.history");
+    list.append(summary);
+    for (const id of history) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.textContent = t("engineer.topic." + id);
+        button.onclick = () => {
+            if (engineer.reopen(id)) renderEngineer(host, engineer);
+        };
+        list.append(button);
+    }
+    host.append(list);
+}

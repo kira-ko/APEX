@@ -1,8 +1,9 @@
+import { renderEngineer } from "./engineer.js";
 import { gameState } from "../core/state.js";
 import { autosave } from "./saveNotice.js";
 import { completeSeasonRace, getRoundResult, suspendSeasonRace } from "../systems/season.js";
 import { renderAwards } from "./awards.js";
-import { t } from "../core/i18n.js";
+import { t, getLanguage } from "../core/i18n.js";
 import { navigateTo } from "../core/router.js";
 import {
     drawTrack,
@@ -30,7 +31,7 @@ import {
     renderRaceAnalysis
 } from "./raceAnalysis.js";
 
-function formatTime(seconds) {
+export function formatTime(seconds) {
     const totalMilliseconds = Math.round(seconds * 1000);
 
     const minutes = Math.floor(totalMilliseconds / 60000);
@@ -41,13 +42,13 @@ function formatTime(seconds) {
 
     return String(minutes).padStart(2, "0")
         + ":"
-        + remainingSeconds.toFixed(3).padStart(6, "0");
+        + remainingSeconds.toLocaleString(getLanguage(), { minimumIntegerDigits: 2, minimumFractionDigits: 3 });
 }
 
 function renderLastLap(race) {
     if (race.actionHistory.length === 0) {
         return `
-            <p class="muted">No completed laps</p>
+            <p class="muted">${t("race.empty")}</p>
         `;
     }
 
@@ -56,18 +57,18 @@ function renderLastLap(race) {
 
     return `
         <div class="last-lap-data">
-            <span>LAP ${lastLap.lap}</span>
+            <span>${t("race.lap")} ${lastLap.lap}</span>
 
             <strong>${formatTime(lastLap.lapTime)}</strong>
 
-            <span>${lastLap.action.mode}</span>
+            <span>${t("mode." + lastLap.action.mode)}</span>
 
-            <span>FUEL −${lastLap.fuelConsumption}</span>
+            <span>${t("race.fuel")} −${lastLap.fuelConsumption}</span>
 
-            <span>TYRES −${lastLap.tyreWear}%</span>
+            <span>${t("race.tyres")} −${lastLap.tyreWear}%</span>
 
             <span>
-                ${lastLap.action.pitStop ? "PIT STOP" : ""}
+                ${lastLap.action.pitStop ? t("preRace.pit") : ""}
             </span>
         </div>
     `;
@@ -86,7 +87,7 @@ function renderDrivingModes(race) {
                 data-mode="${mode}"
                 ${race.status !== RACE_STATUS.DECISION ? "disabled" : ""}
             >
-                ${mode}
+                ${t("mode." + mode)}
             </button>
         `;
     }).join("");
@@ -111,7 +112,7 @@ function renderActionWarning(race) {
     if (selected && selected.reason === "INSUFFICIENT_FUEL") {
         return `
             <p class="race-warning">
-                Insufficient fuel for this driving mode.
+                ${t("race.lowFuel")}
             </p>
         `;
     }
@@ -119,7 +120,7 @@ function renderActionWarning(race) {
     if (selected && selected.reason === "INSUFFICIENT_TYRES") {
         return `
             <p class="race-warning">
-                Tyres cannot withstand this lap.
+                ${t("race.lowTyres")}
             </p>
         `;
     }
@@ -133,22 +134,22 @@ function renderStandings(race) {
     return `
         <div class="standings">
 
-            </p><p class="eyebrow">
+            <p class="eyebrow">
                 ${race.status === RACE_STATUS.FINISHED
                     || race.status === RACE_STATUS.DNF
-                    ? "FINAL STANDINGS"
-                    : "LIVE STANDINGS"}
+                    ? t("race.finalTable")
+                    : t("race.liveTable")}
             </p>
 
             ${standings.map(function (entry) {
                 let gapText = "—";
 
                 if (entry.status === "DNF") {
-                    gapText = "DNF";
+                    gapText = t("season.dnf");
                 } else if (entry.position === 1) {
-                    gapText = "LEADER";
+                    gapText = t("race.leader");
                 } else if (entry.gap !== null) {
-                    gapText = "+" + entry.gap.toFixed(3);
+                    gapText = "+" + entry.gap.toLocaleString(getLanguage(), { minimumFractionDigits: 3 });
                 }
 
                 return `
@@ -190,8 +191,6 @@ function renderTrackPreview(race) {
 }
 
 export function renderRace() {
-    const app = document.getElementById("app");
-
     const race = gameState.race;
 
     if (!race || race.status === RACE_STATUS.SUSPENDED) {
@@ -207,6 +206,29 @@ export function renderRace() {
         return;
     }
 
+    renderDrivingScreen(race, {
+        onExit() {
+            if (gameState.race !== race || !window.confirm(t("preRace.question"))) return;
+            if (suspendSeasonRace(race)) {
+                stopTrackAnimation();
+                autosave();
+                navigateTo("hq");
+            }
+        },
+        onChange() {
+            if (gameState.race !== race) return;
+            if ([RACE_STATUS.FINISHED, RACE_STATUS.DNF].includes(race.status)) {
+                completeSeasonRace(race);
+            }
+            autosave();
+            renderRace();
+        }
+    });
+}
+
+// The owning screen handles persistence, classification and navigation.
+export function renderDrivingScreen(race, { engineer, onExit, onChange, onLabClose }) {
+    const app = document.getElementById("app");
     const isDecision =
         race.status === RACE_STATUS.DECISION;
 
@@ -214,30 +236,30 @@ export function renderRace() {
         <section class="race-screen">
 
             <header class="race-header">
-                <p class="eyebrow">APEX / RACE CONTROL</p>
-                <span>${race.track.name}</span>
+                <p class="eyebrow">${t("race.control")}</p>
+                <span>${engineer ? t(race.track.nameKey) : race.track.name}</span>
                 <button id="exit-race" ${isDecision ? "" : "disabled"}>
-                    ${t("preRace.exit")}
+                    ${t(engineer ? "training.exit" : "preRace.exit")}
                 </button>
             </header>
 
             <div class="race-heading">
                 <h1>
-                    LAP ${String(race.lap).padStart(2, "0")}
+                    ${t("race.lap")} ${String(race.lap).padStart(2, "0")}
                     / ${String(race.track.laps).padStart(2, "0")}
                 </h1>
 
                 <p class="race-phase ${isDecision ? "paused" : "running"}">
                     ${isDecision
-                        ? "PAUSED / STRATEGY DECISION"
-                        : "LIVE / RACE IN PROGRESS"}
+                        ? t("race.paused")
+                        : t("race.live")}
                 </p>
             </div>
 
             <div class="race-telemetry">
 
                 <div class="telemetry-item">
-                    <span class="muted">FUEL</span>
+                    <span class="muted">${t("race.fuel")}</span>
 
                     <strong>${race.fuel}</strong>
 
@@ -248,7 +270,7 @@ export function renderRace() {
                 </div>
 
                 <div class="telemetry-item">
-                    <span class="muted">TYRES</span>
+                    <span class="muted">${t("race.tyres")}</span>
 
                     <strong>${race.tyres}%</strong>
 
@@ -259,7 +281,7 @@ export function renderRace() {
                 </div>
 
                 <div class="telemetry-item">
-                    <span class="muted">TOTAL TIME</span>
+                    <span class="muted">${t("race.time")}</span>
 
                     <strong>
                         ${formatTime(race.totalTime)}
@@ -273,33 +295,33 @@ export function renderRace() {
                 <div class="track-container">
 
                     <canvas
-                        id="race-canvas"
+                        id="race-canvas" role="img" aria-label="${t("race.track")}"
                         width="680"
                         height="440"
                     ></canvas>
 
                 </div>
 
-                ${renderStandings(race)}
+                ${engineer ? '<aside id="engineer"></aside>' : renderStandings(race)}
 
             </div>
 
             <div class="race-controls">
 
-                <p class="eyebrow">DRIVING MODE</p>
+                <p class="eyebrow">${t("race.mode")}</p>
 
                 <div class="mode-buttons">
                     ${renderDrivingModes(race)}
                 </div>
 
-                <p class="eyebrow">PIT STOP</p>
+                <p class="eyebrow">${t("preRace.pit")}</p>
 
                 <button
                     id="pit-button"
                     class="${race.selectedAction.pitStop ? "selected" : ""}"
                     ${!isDecision ? "disabled" : ""}
                 >
-                    ${race.selectedAction.pitStop ? "ON" : "OFF"}
+                    ${race.selectedAction.pitStop ? t("race.on") : t("race.off")}
                 </button>
 
                 ${renderActionWarning(race)}
@@ -309,7 +331,7 @@ export function renderRace() {
                         id="strategy-button"
                         ${!isDecision ? "disabled" : ""}
                     >
-                        STRATEGY LAB
+                        ${t("race.lab")}${engineer ? " · " + t("lab.invite") : ""}
                     </button>
 
                     <button
@@ -317,14 +339,14 @@ export function renderRace() {
                         class="primary-button"
                         ${!isDecision ? "disabled" : ""}
                     >
-                        ${isDecision ? "CONTINUE →" : "RACING..."}
+                        ${isDecision ? t("race.next") : t("race.racing")}
                     </button>
                 </div>
 
             </div>
 
             <div class="last-lap">
-                <p class="eyebrow">LAST LAP</p>
+                <p class="eyebrow">${t("race.last")}</p>
 
                 ${renderLastLap(race)}
             </div>
@@ -332,87 +354,41 @@ export function renderRace() {
         </section>
     `;
 
-    bindRaceControls(race);
+    if (engineer) renderEngineer(document.getElementById("engineer"), engineer);
+    bindRaceControls(race, onExit, onChange, onLabClose);
 
     renderTrackPreview(race);
 }
 
-function bindRaceControls(race) {
-    document.getElementById("exit-race").addEventListener("click", () => {
-        if (race !== gameState.race || race.status !== RACE_STATUS.DECISION) return;
-        if (window.confirm(t("preRace.question")) && suspendSeasonRace(race)) {
-            stopTrackAnimation();
-            autosave();
-            navigateTo("hq");
-        }
-    });
+function bindRaceControls(race, onExit, onChange, onLabClose) {
+    const canvas = document.getElementById("race-canvas");
+    const ready = () => canvas.isConnected && race.status === RACE_STATUS.DECISION;
 
-    const modeButtons =
-        document.querySelectorAll("[data-mode]");
-
-    for (const button of modeButtons) {
-        button.addEventListener("click", function () {
-            if (selectDrivingMode(race, button.dataset.mode)) autosave();
-
-            renderRace();
-        });
+    document.getElementById("exit-race").onclick = () => {
+        if (ready()) onExit();
+    };
+    for (const button of document.querySelectorAll("[data-mode]")) {
+        button.onclick = () => {
+            if (ready() && selectDrivingMode(race, button.dataset.mode)) onChange();
+        };
     }
+    document.getElementById("pit-button").onclick = () => {
+        if (ready() && togglePitStop(race)) onChange();
+    };
+    document.getElementById("strategy-button").onclick = () => {
+        if (ready()) openStrategyLab(race, null, () => { if (ready()) onLabClose?.(); });
+    };
+    document.getElementById("continue-button").onclick = () => {
+        if (!ready()) return;
+        const result = executeLap(race);
+        onChange();
+        if (!result.valid) return;
 
-    document.getElementById("pit-button")
-        .addEventListener("click", function () {
-            if (togglePitStop(race)) autosave();
-
-            renderRace();
+        const animation = document.getElementById("race-canvas");
+        animateRaceLap(animation, race, gameState.team, () => {
+            if (animation.isConnected && completeLap(race)) onChange();
         });
-
-    document.getElementById("continue-button")
-        .addEventListener("click", function () {
-            playLap(race);
-        });
-
-    document.getElementById("strategy-button")
-        .addEventListener("click", function () {
-
-            openStrategyLab(race);
-        });
-}
-
-function playLap(race) {
-    if (gameState.race !== race || race.status !== RACE_STATUS.DECISION) return;
-    const result = executeLap(race);
-
-    if (!result.valid) {
-        completeSeasonRace(race);
-        autosave();
-        renderRace();
-        return;
-    }
-
-    autosave();
-    renderRace();
-
-    const canvas =
-        document.getElementById("race-canvas");
-
-    animateRaceLap(
-        canvas,
-        race,
-        gameState.team,
-
-        function () {
-            if (gameState.race !== race || race.status !== RACE_STATUS.ANIMATING) {
-                return;
-            }
-
-            completeLap(race);
-            if (race.status === RACE_STATUS.FINISHED) {
-                completeSeasonRace(race);
-            }
-
-            autosave();
-            renderRace();
-        }
-    );
+    };
 }
 
 function renderRaceEnd(race) {
@@ -427,40 +403,34 @@ function renderRaceEnd(race) {
         return entry.isPlayer;
     });
 
-    const reasonMessages = {
-        INSUFFICIENT_FUEL: "Insufficient fuel",
-        INSUFFICIENT_TYRES: "Insufficient tyres",
-        INVALID_ACTION: "Invalid action"
-    };
-
-    const reason = reasonMessages[race.dnfReason]
-        || "Race could not be completed";
+    const reason = t(race.dnfReason === "INSUFFICIENT_FUEL" ? "training.noFuel"
+        : race.dnfReason === "INSUFFICIENT_TYRES" ? "training.noTyres" : "race.failed");
 
     app.innerHTML = `
         <section class="start-screen">
 
-            <p class="eyebrow">RACE RESULT</p>
+            <p class="eyebrow">${t("race.result")}</p>
 
-            <h1>${isFinished ? "P" + playerResult.position : "DNF"}</h1>
+            <h1>${isFinished ? "P" + playerResult.position : t("season.dnf")}</h1>
             ${renderAwards(getRoundResult(race.seasonRound))}
-            
+
             <p>
                 ${isFinished
-                    ? "Race completed"
+                    ? t("race.complete")
                     : reason}
             </p>
 
             <p>
-                Completed laps:
+                ${t("results.laps")} ·
                 ${race.actionHistory.length}
                 / ${race.track.laps}
             </p>
 
-            <p>Total time: ${formatTime(race.totalTime)}</p>
+            <p>${t("race.time")} · ${formatTime(race.totalTime)}</p>
 
-            <p>Remaining fuel: ${race.fuel}</p>
+            <p>${t("race.fuel")} · ${race.fuel}</p>
 
-            <p>Remaining tyres: ${race.tyres}%</p>
+            <p>${t("race.tyres")} · ${race.tyres}%</p>
 
             ${renderStandings(race)}
 

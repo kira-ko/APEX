@@ -1,21 +1,7 @@
 import { analyzeRace } from "../systems/raceAnalysis.js";
 
-function formatSeconds(value) {
-
-    return Number.isFinite(value)
-        ? value.toFixed(2) + " s"
-        : "—";
-}
-
-function formatAction(action) {
-
-    if (!action) {
-        return "—";
-    }
-
-    return action.mode
-        + (action.pitStop ? " + PIT" : "");
-}
+import { t } from "../core/i18n.js";
+import { seconds as formatSeconds, actionText as formatAction } from "./trainingFormat.js";
 
 function renderKeyDecisions(analysis) {
 
@@ -26,17 +12,16 @@ function renderKeyDecisions(analysis) {
         return `
             <div class="analysis-decision">
 
-                <strong>LAP ${entry.lap}</strong>
+                <strong>${t("race.lap")} ${entry.lap}</strong>
 
                 <p>${formatAction(entry.action)}</p>
 
                 <p class="race-warning">
-                    After this decision, finishing
-                    the race became impossible.
+                    ${t("review.lostFinish")}
                 </p>
 
                 <p class="muted">
-                    Possible alternative:
+                    ${t("race.alternative")} ·
                     ${formatAction(entry.alternativeAction)}
                 </p>
 
@@ -49,8 +34,8 @@ function renderKeyDecisions(analysis) {
         return `
             <p class="muted">
                 ${analysis.finished && analysis.feasible
-                    ? "No significant strategic time loss detected."
-                    : "No significant time loss detected on completed laps."}
+                    ? t("race.clean")
+                    : t("race.partial")}
             </p>
         `;
     }
@@ -62,7 +47,7 @@ function renderKeyDecisions(analysis) {
 
                 <div class="analysis-decision-heading">
 
-                    <strong>LAP ${entry.lap}</strong>
+                    <strong>${t("race.lap")} ${entry.lap}</strong>
 
                     <span class="race-warning">
                         +${formatSeconds(entry.timeLoss)}
@@ -71,12 +56,12 @@ function renderKeyDecisions(analysis) {
                 </div>
 
                 <p>
-                    Your decision:
+                    ${t("review.original")} ·
                     ${formatAction(entry.action)}
                 </p>
 
                 <p class="muted">
-                    Possible alternative:
+                    ${t("race.alternative")} ·
                     ${formatAction(entry.alternativeAction)}
                 </p>
 
@@ -92,7 +77,7 @@ function renderOptimalStrategy(analysis) {
 
         return `
             <p class="muted">
-                No feasible starting strategy.
+                ${t("lab.noPath")}
             </p>
         `;
     }
@@ -102,18 +87,18 @@ function renderOptimalStrategy(analysis) {
         <details class="analysis-details">
 
             <summary>
-                VIEW OPTIMAL STRATEGY
+                ${t("race.plan")}
             </summary>
 
             <div class="analysis-table">
 
                 <div class="analysis-table-row muted">
-                    <span>LAP</span>
-                    <span>MODE</span>
-                    <span>PIT</span>
-                    <span>FUEL</span>
-                    <span>TYRES</span>
-                    <span>TIME</span>
+                    <span>${t("race.lap")}</span>
+                    <span>${t("race.mode")}</span>
+                    <span>${t("preRace.pit")}</span>
+                    <span>${t("race.fuel")}</span>
+                    <span>${t("race.tyres")}</span>
+                    <span>${t("setup.time")}</span>
                 </div>
 
                 ${analysis.optimalStrategy.map(function (entry) {
@@ -123,10 +108,10 @@ function renderOptimalStrategy(analysis) {
 
                             <span>${entry.lap}</span>
 
-                            <strong>${entry.action.mode}</strong>
+                            <strong>${t("mode." + entry.action.mode)}</strong>
 
                             <span>
-                                ${entry.action.pitStop ? "YES" : "—"}
+                                ${entry.action.pitStop ? t("race.on") : "—"}
                             </span>
 
                             <span>
@@ -164,24 +149,24 @@ export function renderRaceAnalysis(race) {
 
         <section class="race-analysis">
 
-            <p class="eyebrow">STRATEGY ANALYSIS</p>
+            <p class="eyebrow">${t("race.analysis")}</p>
 
-            <h2>Race Debrief</h2>
+            <h2>${t("race.debrief")}</h2>
 
             <div class="strategy-metrics">
 
                 <div>
-                    <span class="muted">YOUR TIME</span>
+                    <span class="muted">${t("race.yourTime")}</span>
 
                     <strong>
                         ${analysis.finished
                             ? formatSeconds(analysis.actualTime)
-                            : "DNF"}
+                            : t("season.dnf")}
                     </strong>
                 </div>
 
                 <div>
-                    <span class="muted">OPTIMAL TIME</span>
+                    <span class="muted">${t("review.minimum")}</span>
 
                     <strong>
                         ${formatSeconds(analysis.optimalTime)}
@@ -189,7 +174,7 @@ export function renderRaceAnalysis(race) {
                 </div>
 
                 <div>
-                    <span class="muted">TIME LOST</span>
+                    <span class="muted">${t("review.gap")}</span>
 
                     <strong>
                         ${analysis.totalTimeLoss !== null
@@ -202,7 +187,7 @@ export function renderRaceAnalysis(race) {
 
             <div class="strategy-section">
 
-                <p class="eyebrow">KEY DECISIONS</p>
+                <p class="eyebrow">${t("race.key")}</p>
 
                 ${renderKeyDecisions(analysis)}
 
@@ -211,7 +196,7 @@ export function renderRaceAnalysis(race) {
             ${renderOptimalStrategy(analysis)}
 
             <p class="muted analysis-note">
-                Based on Bellman's dynamic programming method.
+                ${t("race.method")}
             </p>
 
         </section>

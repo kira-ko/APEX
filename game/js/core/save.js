@@ -2,7 +2,7 @@ import { createInitialState, gameState } from "./state.js";
 import { DEVELOPMENT_SETTINGS, DRIVING_MODES } from "../data/settings.js";
 import { TRACKS } from "../data/tracks.js";
 import { buildStandings, getAward } from "../systems/championship.js";
-import { createRace, executeLap, completeLap, RACE_STATUS } from "../systems/race.js";
+import { createRace, executeLap, completeLap, RACE_STATUS, RACE_TYPE } from "../systems/race.js";
 import { completeSeasonRace } from "../systems/season.js";
 import { SETUP_SETTINGS } from "../systems/setup.js";
 import { ANNEALING_SETTINGS } from "../optimization/annealing.js";
@@ -32,6 +32,8 @@ function checkConfiguration(config) {
 
 // Commit a pending lap only on the copy. The live animation still owns its callback.
 export function serializeGame(state) {
+    // Reject a misplaced training race before projecting a pending lap or writing apex.save.
+    if (state.race) check(state.race.type === RACE_TYPE.SEASON);
     if (state.race?.status === RACE_STATUS.ANIMATING) {
         state = structuredClone(state);
         check(completeLap(state.race));

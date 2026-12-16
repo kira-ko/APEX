@@ -4,7 +4,9 @@ import { t } from "../core/i18n.js";
 import { getSeasonCalendar, resumeSeasonRace } from "../systems/season.js";
 import { RACE_STATUS } from "../systems/race.js";
 
-export function renderHQ() {
+import { guideDialog } from "./guideDialog.js";
+
+export function renderHQ(guided = false) {
     const app = document.getElementById("app");
     const calendar = getSeasonCalendar();
     const current = calendar.find(entry => entry.status === "CURRENT");
@@ -25,7 +27,8 @@ export function renderHQ() {
 
             <h1>${gameState.team.name}</h1>
 
-            <p>${t("season.budget")}: ${gameState.team.budget}</p>
+            ${current?.round === 1 && !race ? `<button id="testing">${t("training.menu")}</button>` : ""}
+            <p id="budget">${t("season.budget")}: ${gameState.team.budget}</p>
             <p>${t("season.points")}: ${gameState.team.points}</p>
             ${gameState.season.results.length
                 ? `<p>${t("season.position")}: ${player.rank}</p>` : ""}
@@ -48,6 +51,10 @@ export function renderHQ() {
         </section>
     `;
 
+    app.querySelector("#testing")?.addEventListener("click", () => navigateTo("preseason"));
+    if (guided) {
+        guideDialog(app, [["hqRole","h1"], ["hqPoints","#budget"], ["hqTesting","#testing"]]);
+    }
     document.getElementById("garage-button")
         .addEventListener("click", function () {
             navigateTo("garage");

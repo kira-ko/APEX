@@ -1,4 +1,7 @@
-import { RACE_STATUS } from "../systems/race.js";
+import { RACE_STATUS, RACE_TYPE } from "../systems/race.js";
+import { RACE_SETTINGS } from "../data/settings.js";
+import { getLanguage, t } from "../core/i18n.js";
+import { renderComparison } from "./strategyComparison.js";
 
 import {
     evaluateStrategyAction
@@ -10,25 +13,26 @@ function formatSeconds(value) {
         return "—";
     }
 
-    return value.toFixed(2) + " s";
+    return value.toLocaleString(getLanguage(), { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " " + t("preRace.seconds");
 }
 
 const reasonMessages = {
-    INSUFFICIENT_FUEL: "Not enough fuel for this lap.",
-    INSUFFICIENT_TYRES: "Tyres cannot withstand this lap.",
-    RACE_FINISHED: "The simulated race is complete.",
-    INVALID_ACTION: "Invalid action."
+    INSUFFICIENT_FUEL: "race.lowFuel",
+    INSUFFICIENT_TYRES: "race.lowTyres",
+    RACE_FINISHED: "lab.finish",
+    INVALID_ACTION: "lab.invalid"
 };
 
-export function openStrategyLab(race) {
+export function openStrategyLab(race, historicalAction = null, onClose) {
 
     if (race.status !== RACE_STATUS.DECISION) {
         return;
     }
 
-    if (document.getElementById("strategy-lab")) {
-        return;
-    }
+    const previous = document.getElementById("strategy-lab");
+    if (previous?.open) return;
+    // The browser queues the close event. A new visit can happen before it fires.
+    previous?.remove();
 
     const initialState = {
         lap: race.lap,
@@ -39,10 +43,13 @@ export function openStrategyLab(race) {
     let path = [];
     let experiments = [];
     let errorMessage = "";
+    const training = race.type === RACE_TYPE.TRAINING;
+    const elapsed = training ? race.totalTime : 0;
 
     const dialog = document.createElement("dialog");
 
     dialog.id = "strategy-lab";
+    dialog.setAttribute("aria-label", t("race.lab"));
     dialog.className = "strategy-lab";
 
     document.body.appendChild(dialog);
@@ -62,12 +69,12 @@ export function openStrategyLab(race) {
             return total + entry.lapTime;
         }, 0);
     }
-        function renderForecast() {
+    function renderForecast() {
 
         if (path.length === 0) {
             return `
                 <p class="muted">
-                    Select an action to explore its consequences.
+                    ${t("lab.explore")}
                 </p>
             `;
         }
@@ -78,34 +85,33 @@ export function openStrategyLab(race) {
 
             return `
                 <p class="race-warning">
-                    No feasible way to finish the race
-                    from this state.
+                    ${t("lab.noPath")}
                 </p>
             `;
         }
 
         const forecast =
-            getSimulatedTime() + last.remainingTime;
+            elapsed + getSimulatedTime() + last.remainingTime;
 
         return `
             <div class="strategy-metrics">
 
                 <div>
-                    <span class="muted">SIMULATED TIME</span>
+                    <span class="muted">${t("lab.simulated")}</span>
                     <strong>
                         ${formatSeconds(getSimulatedTime())}
                     </strong>
                 </div>
 
                 <div>
-                    <span class="muted">BEST REMAINING TIME</span>
+                    <span class="muted">${t("lab.future")}</span>
                     <strong>
                         ${formatSeconds(last.remainingTime)}
                     </strong>
                 </div>
 
                 <div>
-                    <span class="muted">PROJECTED MINIMUM</span>
+                    <span class="muted">${t(training ? "lab.total" : "lab.minimum")}</span>
                     <strong>
                         ${formatSeconds(forecast)}
                     </strong>
@@ -117,7 +123,7 @@ export function openStrategyLab(race) {
         function renderPath() {
 
         if (path.length === 0) {
-            return `<p class="muted">No simulated laps</p>`;
+            return `<p class="muted">${t("lab.empty")}</p>`;
         }
 
         return path.map(function (entry, index) {
@@ -126,15 +132,15 @@ export function openStrategyLab(race) {
                 <div class="strategy-history-row">
 
                     <span>
-                        LAP ${entry.nextState.lap - 1}
+                        ${t("race.lap")} ${entry.nextState.lap - 1}
                     </span>
 
                     <strong>
-                        ${entry.action.mode}
+                        ${t("mode." + entry.action.mode)}
                     </strong>
 
                     <span>
-                        ${entry.action.pitStop ? "PIT" : "—"}
+                        ${entry.action.pitStop ? t("preRace.pit") : "—"}
                     </span>
 
                     <span>
@@ -156,7 +162,7 @@ export function openStrategyLab(race) {
         return `
             <div class="strategy-section">
 
-                <p class="eyebrow">RECENT EXPERIMENTS</p>
+                <p class="eyebrow">${t("lab.recent")}</p>
 
                 ${experiments.map(function (entry) {
                     return `
@@ -166,7 +172,7 @@ export function openStrategyLab(race) {
                             <strong>
                                 ${Number.isFinite(entry.forecast)
                                     ? formatSeconds(entry.forecast)
-                                    : "DNF"}
+                                    : t("review.impossible")}
                             </strong>
                         </div>
                     `;
@@ -175,7 +181,7 @@ export function openStrategyLab(race) {
             </div>
         `;
     }
-        function render() {
+    function render() {
 
         const state = getCurrentState();
 
@@ -186,39 +192,40 @@ export function openStrategyLab(race) {
             <header class="strategy-header">
 
                 <div>
-                    <p class="eyebrow">RACE STRATEGY</p>
-                    <h2>Strategy Lab</h2>
+                    <p class="eyebrow">${t("lab.heading")}</p>
+                    <h2>${t("race.lab")}</h2>
                 </div>
 
                 <button id="strategy-close">
-                    CLOSE
+                    ${t("common.close")}
                 </button>
 
             </header>
 
+            ${training ? `<button id="compare-actions">${t("lab.back")}</button>` : ""}
             <p class="muted">
-                Explore possible decisions without affecting
-                your actual race.
+                ${t("lab.sandbox")}
+                ${training ? t("lab.elapsed") + " " + formatSeconds(elapsed) : ""}
             </p>
 
             <div class="strategy-metrics">
 
                 <div>
-                    <span class="muted">LAP</span>
+                    <span class="muted">${t("race.lap")}</span>
                     <strong>
                         ${isFinished
-                            ? "FINISH"
+                            ? t("lab.finish")
                             : state.lap + " / " + race.track.laps}
                     </strong>
                 </div>
 
                 <div>
-                    <span class="muted">FUEL</span>
+                    <span class="muted">${t("race.fuel")}</span>
                     <strong>${state.fuel}</strong>
                 </div>
 
                 <div>
-                    <span class="muted">TYRES</span>
+                    <span class="muted">${t("race.tyres")}</span>
                     <strong>${state.tyres}%</strong>
                 </div>
 
@@ -226,7 +233,7 @@ export function openStrategyLab(race) {
 
             <div class="strategy-section">
 
-                <p class="eyebrow">EXPLORE NEXT ACTION</p>
+                <p class="eyebrow">${t("lab.nextAction")}</p>
 
                 <label class="strategy-pit">
                     <input
@@ -234,7 +241,7 @@ export function openStrategyLab(race) {
                         id="strategy-pit"
                         ${isFinished ? "disabled" : ""}
                     >
-                    Pit stop (+20 s)
+                    ${t("preRace.pit")} (+${RACE_SETTINGS.pitStopTime} ${t("preRace.seconds")})
                 </label>
 
                 <div class="mode-buttons">
@@ -246,7 +253,7 @@ export function openStrategyLab(race) {
                                     data-strategy-mode="${mode}"
                                     ${isFinished ? "disabled" : ""}
                                 >
-                                    ${mode}
+                                    ${t("mode." + mode)}
                                 </button>
                             `;
                         }).join("")}
@@ -261,7 +268,7 @@ export function openStrategyLab(race) {
 
             <div class="strategy-section">
 
-                <p class="eyebrow">RACE FORECAST</p>
+                <p class="eyebrow">${t("lab.forecast")}</p>
 
                 ${renderForecast()}
 
@@ -269,7 +276,7 @@ export function openStrategyLab(race) {
 
             <div class="strategy-section">
 
-                <p class="eyebrow">SIMULATED PATH</p>
+                <p class="eyebrow">${t("lab.path")}</p>
 
                 ${renderPath()}
 
@@ -279,14 +286,14 @@ export function openStrategyLab(race) {
                         id="strategy-back"
                         ${path.length === 0 ? "disabled" : ""}
                     >
-                        ← BACK
+                        ${t("common.back")}
                     </button>
 
                     <button
                         id="strategy-reset"
                         ${path.length === 0 ? "disabled" : ""}
                     >
-                        RESET PATH
+                        ${t("lab.reset")}
                     </button>
 
                 </div>
@@ -299,7 +306,7 @@ export function openStrategyLab(race) {
         bindControls();
     }
 
-        function explore(mode) {
+    function explore(mode) {
 
         const state = getCurrentState();
 
@@ -320,9 +327,7 @@ export function openStrategyLab(race) {
 
         if (!result.valid) {
 
-            errorMessage =
-                reasonMessages[result.reason]
-                || "Action is not available.";
+            errorMessage = t(reasonMessages[result.reason] ?? "lab.invalid");
 
             render();
 
@@ -337,13 +342,13 @@ export function openStrategyLab(race) {
 
             label: path.map(function (entry) {
 
-                return entry.action.mode
-                    + (entry.action.pitStop ? " + PIT" : "");
+                return t("mode." + entry.action.mode)
+                    + (entry.action.pitStop ? " + " + t("preRace.pit") : "");
 
             }).join(" → "),
 
             forecast:
-                getSimulatedTime() + result.remainingTime
+                elapsed + getSimulatedTime() + result.remainingTime
         });
 
         experiments = experiments.slice(0, 3);
@@ -352,6 +357,9 @@ export function openStrategyLab(race) {
     }
 
     function bindControls() {
+        if (training) {
+            dialog.querySelector("#compare-actions").onclick = () => renderComparison(dialog, race, render, historicalAction);
+        }
 
         for (const button of dialog.querySelectorAll(
             "[data-strategy-mode]"
@@ -393,10 +401,11 @@ export function openStrategyLab(race) {
     dialog.addEventListener("close", function () {
 
         dialog.remove();
+        onClose?.();
 
     }, { once: true });
 
-    render();
-
+    if (training) renderComparison(dialog, race, render, historicalAction);
+    else render();
     dialog.showModal();
 }

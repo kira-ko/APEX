@@ -1,7 +1,7 @@
 import { gameState } from "../core/state.js";
 import { TRACKS } from "../data/tracks.js";
 import { buildStandings, getAward } from "./championship.js";
-import { RACE_STATUS, getRaceStandings, startRace } from "./race.js";
+import { RACE_STATUS, RACE_TYPE, getRaceStandings, startRace } from "./race.js";
 
 export function isSeasonCompleted() {
     return gameState.season.completed;
@@ -49,7 +49,7 @@ export function startSeasonRace(expectedRound = gameState.season.currentRound) {
 
 function isCurrentRace(race, state = gameState) {
     const { completed, currentRound, results } = state.season;
-    return !!race && !completed && race === state.race
+    return race?.type === RACE_TYPE.SEASON && !completed && race === state.race
         && race.seasonRound === currentRound
         && race.track.id === TRACKS[currentRound - 1]?.id
         && results.length === currentRound - 1

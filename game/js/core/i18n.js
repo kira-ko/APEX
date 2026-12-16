@@ -56,9 +56,14 @@ export function setLanguage(language) {
     return true;
 }
 
-export function t(key) {
-
-    return dictionaries[currentLanguage][key]
+export function t(key, values) {
+    const text = dictionaries[currentLanguage][key]
         ?? dictionaries.en[key]
         ?? key;
+    if (!values) return text;
+    return text.replace(/\{(\w+)\}/g, (token, name) => {
+        if (!Object.hasOwn(values, name)) return token;
+        const value = values[name];
+        return typeof value === "number" ? value.toLocaleString(currentLanguage) : value;
+    });
 }

@@ -147,7 +147,7 @@ export function renderTraining(enterSeason, previous = null) {
         app.querySelector("#leave-testing").onclick = () => {
             // Acknowledge the result explicitly, regardless of sporting success.
             learning.complete(scenarioId);
-            if (enterSeason && gameState.season.results.length === 0 && !gameState.race
+            if (enterSeason && !gameState.tutorial.skipSeasonGuide && gameState.season.results.length === 0 && !gameState.race
                 && !gameState.tutorial.gp1InvitationSeen) {
                 gameState.tutorial.gp1InvitationPending = true;
                 autosave();

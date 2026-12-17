@@ -1,4 +1,5 @@
-import { isPreparationLocked } from "../systems/progression.js";
+import { bindGarageAccess } from "./garageAccess.js";
+import { isPreparationLocked, shouldIntroduceSeason } from "../systems/progression.js";
 import { autosave } from "./saveNotice.js";
 import { gameState } from "../core/state.js";
 import { navigateTo } from "../core/router.js";
@@ -15,6 +16,8 @@ export function renderHQ(guided = false) {
     const race = gameState.race;
     const tutorial = gameState.tutorial;
     const garageNew = current?.round === 2 && !race && !tutorial.garageVisited && !tutorial.garageInvitationSeen;
+    const gp2Next = current?.round === 2 && !race && gameState.setupSession?.finalized
+        && !tutorial.gp2InvitationSeen;
     const gp1Next = current?.round === 1 && !race && tutorial.gp1InvitationPending && !tutorial.gp1InvitationSeen;
     const suspended = race?.status === RACE_STATUS.SUSPENDED;
     const player = gameState.season.standings.find(row => row.id === "player");
@@ -24,7 +27,7 @@ export function renderHQ(guided = false) {
 
             <nav class="navigation">
                 <button class="active">${t("season.hq")}</button>
-                <button id="garage-button" ${isPreparationLocked(gameState) ? "disabled" : ""}>${t("season.garage")}</button>
+                <button id="garage-button" ${isPreparationLocked(gameState) ? 'data-locked="true"' : ""}>${t("season.garage")}</button>
                 <button id="season-button">${t("season.season")}</button>
             </nav>
 
@@ -69,17 +72,22 @@ export function renderHQ(guided = false) {
             finishLabel
         });
     }
-    if (garageNew) {
+    if (gp2Next) {
+        invite("gp2Next", "#race-button", "gp2InvitationSeen", "preRace", "preRace.briefing");
+    } else if (garageNew) {
         invite("garageOpen", "#garage-button", "garageInvitationSeen", "garage", "season.garage");
+    } else if (shouldIntroduceSeason(gameState)) {
+        guideDialog(app, [["seasonVisit", "#season-button"]], {
+            finishLabel: "season.season",
+            onFinish: () => navigateTo("season"),
+            onSkip: () => { acknowledge("seasonIntroSeen"); renderHQ(); }
+        });
     } else if (gp1Next) {
         invite("gp1Next", "#race-button", "gp1InvitationSeen", "preRace", "preRace.briefing");
     } else if (guided) {
         guideDialog(app, [["hqRole","h1"], ["hqPoints","#budget"], ["hqTesting","#testing"]]);
     }
-    document.getElementById("garage-button")
-        .addEventListener("click", function () {
-            navigateTo("garage");
-        });
+    bindGarageAccess(app);
 
     document.getElementById("season-button")
         .addEventListener("click", function () {
@@ -93,6 +101,7 @@ export function renderHQ(guided = false) {
 
     document.getElementById("race-button")?.addEventListener("click", function () {
         if (gp1Next) acknowledge("gp1InvitationSeen");
+        if (gp2Next) acknowledge("gp2InvitationSeen");
         navigateTo("preRace");
     });
 

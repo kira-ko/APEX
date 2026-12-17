@@ -199,10 +199,10 @@ export function createAnnealingSession(
     return session;
 }
 
-function generateNeighbour(session, maxStep) {
+export function listNeighbours(configuration, maxStep) {
 
     const grid = configurationToGrid(
-        session.currentConfiguration
+        configuration
     );
 
     const neighbours = [];
@@ -236,13 +236,12 @@ function generateNeighbour(session, maxStep) {
         }
     }
 
-    const index = Math.floor(
-        nextRandom(session) * neighbours.length
-    );
+    return neighbours.map(gridToConfiguration);
+}
 
-    return gridToConfiguration(
-        neighbours[index]
-    );
+function generateNeighbour(session, maxStep) {
+    const neighbours = listNeighbours(session.currentConfiguration, maxStep);
+    return neighbours[Math.floor(nextRandom(session) * neighbours.length)];
 }
 
 export function acceptanceProbability(

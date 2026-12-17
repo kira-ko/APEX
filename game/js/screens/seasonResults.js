@@ -21,12 +21,14 @@ function roundResult({ track, result }) {
 export function renderSeasonResults(summary, calendar, table) {
     const { champions, rank, tied, points, wins, podiums, bestFinish, dnfs } = summary;
     const { team, car } = gameState;
+    const reaction = rank === 1 ? (tied ? "shared" : "won") : rank <= 3 ? "podium" : "finished";
     const title = rank === 1 ? (tied ? "results.shared" : "results.won") : "results.title";
 
     return `
         <section class="season-results">
             <p class="eyebrow">${t("season.done")} · ${team.name}</p>
             <h1>${t(title)}</h1>
+            <p id="championship-radio"><strong>${t("engineer.title")}</strong> · ${t("results.radio." + reaction)}</p>
             <p>${t(champions.length > 1 ? "results.winners" : "results.winner")}:
                 <strong>${champions.join(" · ")}</strong></p>
             <dl class="season-metrics">

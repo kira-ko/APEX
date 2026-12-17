@@ -1,5 +1,7 @@
 import { createInitialState, gameState } from "../game/js/core/state.js";
 import { createSaveManager, deserializeGame, serializeGame } from "../game/js/core/save.js";
+import { renderSeasonResults } from "../game/js/screens/seasonResults.js";
+import { t } from "../game/js/core/i18n.js";
 import { getSeasonSummary, buildStandings, getAward } from "../game/js/systems/championship.js";
 import { startSeasonRace, completeSeasonRace, resumeSeasonRace } from "../game/js/systems/season.js";
 import { openRoundSetup, runSetupAction, finalizeSetup } from "../game/js/systems/setup.js";
@@ -74,6 +76,19 @@ function optimizedRound(exploreCount) {
     gameState.race = null;
 }
 
+test("Final radio uses sporting rank and distinguishes a shared title", () => {
+    const { season, team } = gameState;
+    const wins = [{ id: "player", position: 1 }, { id: "vortex", position: 3 }];
+    const other = [{ id: "vortex", position: 1 }, { id: "player", position: 3 }];
+    season.completed = true;
+    season.results = [wins, other].map(entries => ({
+        classification: entries.map(entry => ({ ...entry, status: "FINISHED", points: getAward(entry.position, "FINISHED").points }))
+    }));
+    season.standings = buildStandings(team.name, season.results);
+    const summary = getSeasonSummary(gameState);
+    assert(summary.rank === 1 && summary.tied && summary.champions.length === 2);
+    assert(renderSeasonResults(summary, [], "").includes(t("results.radio.shared")));
+});
 test("Summary is unavailable before final classification", () => {
     assert(getSeasonSummary(gameState) === null);
     drive();

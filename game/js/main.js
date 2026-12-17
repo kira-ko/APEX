@@ -16,6 +16,7 @@ import { renderSeason } from "./screens/season.js";
 
 import { initLanguage } from "./core/i18n.js";
 
+import { renderAnnealingTutorial } from "./screens/annealingTutorial.js";
 import { renderSetup } from "./screens/setup.js";
 
 registerScreen("menu", renderMenu);
@@ -30,6 +31,7 @@ registerScreen("race", renderRace);
 registerScreen("preRace", renderPreRace);
 
 registerScreen("setup", renderSetup);
+registerScreen("annealingTutorial", renderAnnealingTutorial);
 
 initLanguage();
 saves.load();

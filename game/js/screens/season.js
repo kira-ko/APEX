@@ -1,3 +1,7 @@
+import { bindGarageAccess } from "./garageAccess.js";
+import { shouldIntroduceSeason, isPreparationLocked } from "../systems/progression.js";
+import { guideDialog } from "./guideDialog.js";
+import { autosave } from "./saveNotice.js";
 import { gameState } from "../core/state.js";
 import { t } from "../core/i18n.js";
 import { getSeasonCalendar } from "../systems/season.js";
@@ -64,7 +68,7 @@ export function renderSeason() {
 
             <nav class="navigation">
                 <button id="hq-button">${t("season.hq")}</button>
-                <button id="garage-button">${t("season.garage")}</button>
+                <button id="garage-button" ${isPreparationLocked(gameState) ? 'data-locked="true"' : ""}>${t("season.garage")}</button>
                 <button class="active">${t("season.season")}</button>
             </nav>
 
@@ -74,7 +78,7 @@ export function renderSeason() {
                 <p>${t("season.points")}: ${gameState.team.points}</p>
                 <p>${t("season.count")}: ${gameState.season.results.length} / ${calendar.length}</p>
                 ${renderChampionship(gameState.season)}
-                ${calendar.map(renderRound).join("")}
+                <div id="season-calendar">${calendar.map(renderRound).join("")}</div>
             `}
 
         </section>
@@ -101,13 +105,20 @@ export function renderSeason() {
         document.getElementById("menu-button").addEventListener("click", () => navigateTo("menu"));
     }
 
-    document.getElementById("hq-button")
-        .addEventListener("click", function () {
-            navigateTo("hq");
-        });
-
-    document.getElementById("garage-button")
-        .addEventListener("click", function () {
-            navigateTo("garage");
-        });
+    const introducing = shouldIntroduceSeason(gameState);
+    const returnToHQ = () => {
+        if (introducing) acknowledge();
+        navigateTo("hq");
+    };
+    function acknowledge() {
+        gameState.tutorial.seasonIntroSeen = true;
+        autosave();
+    }
+    app.querySelector("#hq-button").onclick = returnToHQ;
+    bindGarageAccess(app);
+    if (introducing) guideDialog(app, [
+        ["seasonCalendar", "#season-calendar"],
+        ["seasonChampionship", ".championship"],
+        ["seasonReturn", "#hq-button"]
+    ], { onSkip: acknowledge, onFinish: returnToHQ, finishLabel: "season.hq", revealTarget: true });
 }

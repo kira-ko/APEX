@@ -1,3 +1,8 @@
+import { guideDialog } from "./guideDialog.js";
+import { learning } from "../core/learning.js";
+import { setupEvent } from "../systems/setupRadio.js";
+import { seconds } from "./trainingFormat.js";
+import { getLanguage } from "../core/i18n.js";
 import { gameState } from "../core/state.js";
 import { autosave } from "./saveNotice.js";
 
@@ -20,10 +25,11 @@ import {
 
 } from "../systems/setup.js";
 
-function renderConfiguration(
+export function renderConfiguration(
     title,
     configuration,
-    time
+    time,
+    formatTime = value => value.toFixed(2) + " s"
 ) {
 
     return `
@@ -33,7 +39,7 @@ function renderConfiguration(
             <p class="eyebrow">${title}</p>
 
             <strong class="setup-time">
-                ${time.toFixed(2)} s
+                ${formatTime(time)}
             </strong>
 
             <div class="setup-parameter">
@@ -86,7 +92,7 @@ function renderConfiguration(
     `;
 }
 
-function renderHistory(session) {
+export function renderHistory(session, limit = 5) {
 
     if (session.history.length === 0) {
 
@@ -99,7 +105,7 @@ function renderHistory(session) {
 
     return session.history
 
-        .slice(-5)
+        .slice(-limit)
 
         .reverse()
 
@@ -148,6 +154,8 @@ function renderHistory(session) {
         }).join("");
 }
 
+const radios = new WeakMap();
+
 export function renderSetup() {
 
     const app = document.getElementById("app");
@@ -158,8 +166,13 @@ export function renderSetup() {
         return;
     }
 
-    const improvement =
-        session.initialTime - session.bestTime;
+    const improvement = session.initialTime - session.bestTime;
+    const radio = radios.get(session) ?? { seen: new Set(), message: setupEvent(session) };
+    radios.set(session, radio);
+    const configuration = gameState.car.configuration;
+    const formatConfig = Object.values(configuration).map(value => value.toLocaleString(getLanguage(), {
+        minimumFractionDigits: 1, maximumFractionDigits: 1
+    })).join(" / ");
     autosave();
 
     app.innerHTML = `
@@ -188,7 +201,16 @@ export function renderSetup() {
             </header>
 
 
-            <div class="strategy-metrics">
+            <p id="official-settings">${t("setup.installedConfiguration")} · ${formatConfig}</p>
+            <p id="official-potential">${t("setup.baseline")} · ${seconds(session.initialTime)} ·
+                ${t("setup.best")} · ${seconds(session.bestTime)} ·
+                ${t("setup.improvement")} · ${seconds(improvement)}</p>
+            <p>${t("setup.potentialNote")}</p>
+            <aside id="setup-radio" aria-live="polite"><strong>${t("engineer.title")}</strong> ·
+                ${t(radio.message ? "setup.radio." + radio.message : "setup.radio.standingBy")}</aside>
+            ${session.finalized ? `<button id="ready-hq">${t("season.return")}</button>` : ""}
+
+            <div class="strategy-metrics" id="setup-resources">
 
                 <div>
 
@@ -230,6 +252,7 @@ export function renderSetup() {
 
 
             <p class="muted">${t("setup.roundQuota")}</p>
+            <button id="open-annealing-tutorial">${t("anneal.title")}</button>
             ${!session.finalized && !canRunSetupAction(session, "EXPLORE")
                 && !canRunSetupAction(session, "REFINE") && !canRunSetupAction(session, "REHEAT")
                 ? `<p>${t("setup.noResources")}</p>` : ""}
@@ -256,14 +279,6 @@ export function renderSetup() {
 
             </div>
 
-
-            <p class="setup-improvement">
-
-                ${t("setup.improvement")}:
-
-                ${improvement.toFixed(2)} s
-
-            </p>
 
 
             <div class="setup-actions">
@@ -331,11 +346,11 @@ export function renderSetup() {
 
             </div>
 
-            <div class="strategy-section">
-
-                <p class="eyebrow">
-                    ${t("setup.history")}
-                </p>
+            <details class="strategy-section">
+                <summary>${t("setup.history")}</summary>
+                <p>${t("setup.iterations")} · ${session.iteration} · ${t("setup.unique")} · ${session.evaluations} ·
+                    ${t("setup.worseCount")} · ${session.history.filter(entry => entry.accepted && entry.delta > 0).length} ·
+                    ${t("setup.used")} · ${SETUP_SETTINGS.initialResources - session.resources}</p>
 
                 <div class="setup-history">
 
@@ -357,20 +372,40 @@ export function renderSetup() {
 
                     </div>
 
-                    ${renderHistory(session)}
+                    ${renderHistory(session, session.history.length)}
 
                 </div>
 
-            </div>
+            </details>
 
         </section>
 
     `;
 
-    bindSetupControls(session);
+    bindSetupControls(session, radio);
+    document.getElementById("ready-hq")?.addEventListener("click", () => navigateTo("hq"));
+    function takeControl() {
+        if (learning.hasSeen("annealing", "officialHandoff") || session.finalized) return;
+        learning.markSeen("annealing", "officialHandoff");
+        guideDialog(app, [["setupMachine", "#official-settings"], ["setupPotential", "#official-potential"],
+            ["setupResources", "#setup-resources"], ["setupTools", ".setup-actions"], ["setupHandoff", "#setup-radio"]]);
+    }
+    if (!session.finalized && !learning.hasSeen("annealing", "officialChoice")) {
+        learning.markSeen("annealing", "officialChoice");
+        guideDialog(app, [["setupChoice", "#open-annealing-tutorial"]], {
+            finishLabel: "anneal.title",
+            onFinish: () => navigateTo("annealingTutorial"),
+            onSkip: takeControl
+        });
+    } else takeControl();
 }
 
-function bindSetupControls(session) {
+function bindSetupControls(session, radio) {
+    function report(event) {
+        if (!event || (event !== "newBest" && radio.seen.has(event))) return;
+        radio.seen.add(event);
+        radio.message = event;
+    }
 
     for (const button of document.querySelectorAll(
         "[data-setup-action]"
@@ -378,14 +413,13 @@ function bindSetupControls(session) {
 
         button.addEventListener("click", function () {
 
-            runSetupAction(
-
-                session,
-
-                button.dataset.setupAction
-            );
-
-            renderSetup();
+            const action = button.dataset.setupAction;
+            const before = { iteration: session.iteration, resources: session.resources,
+                bestTime: session.bestTime, temperature: session.temperature };
+            if (runSetupAction(session, action)) {
+                report(setupEvent(session, before, action));
+                renderSetup();
+            }
         });
     }
 
@@ -408,11 +442,12 @@ function bindSetupControls(session) {
             );
 
             if (success) {
-
+                report(setupEvent(session));
                 renderSetup();
             }
         });
 
+    document.getElementById("open-annealing-tutorial").onclick = () => navigateTo("annealingTutorial");
     document.getElementById("garage-return")
         .addEventListener("click", function () {
 

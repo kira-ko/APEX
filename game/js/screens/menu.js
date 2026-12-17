@@ -103,7 +103,11 @@ export function startNew() {
     app.querySelector("#back").onclick = renderMenu;
     function begin(guided) {
         if (!saves.newSeason(true)) return showSaveNotice();
-        if (!guided) learning.skip(TRAINING_SCENARIO);
+        if (!guided) {
+            learning.skip(TRAINING_SCENARIO);
+            gameState.tutorial.skipSeasonGuide = true;
+            saves.save();
+        }
         navigateTo(guided ? "guidedHQ" : "hq");
     }
     app.querySelector("#guided").onclick = () => begin(true);

@@ -1,6 +1,6 @@
 import { t } from "../core/i18n.js";
 
-export function guideDialog(host, steps, { onSkip, onFinish, finishLabel } = {}) {
+export function guideDialog(host, steps, { onSkip, onFinish, finishLabel, revealTarget = false } = {}) {
     const panel = document.createElement("aside");
     panel.className = "guide-dialog";
     panel.setAttribute("role", "dialog");
@@ -17,6 +17,7 @@ export function guideDialog(host, steps, { onSkip, onFinish, finishLabel } = {})
         const [key, selector, values] = steps[index];
         target = host.querySelector(selector);
         target?.classList.add("guide-highlight");
+        if (revealTarget) target?.scrollIntoView({ block: "nearest" });
         panel.innerHTML = `<strong><span aria-hidden="true">◉</span> ${t("engineer.title")}</strong>
             <p>${t("guide." + key, values)}</p><button data-next>${t(index === steps.length - 1 && finishLabel ? finishLabel : "common.continue")}</button>
             <button data-close>${t("engineer.close")}</button>`;

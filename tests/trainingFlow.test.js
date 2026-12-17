@@ -63,7 +63,7 @@ try {
         click("#menu-button");
         click("#new-season");
         click("#direct");
-        assert(find("#race-button") && find("#garage-button").disabled, "GP1 garage lock");
+        assert(find("#race-button") && find("#garage-button").dataset.locked === "true", "GP1 garage lock");
     });
     check("Suspend an official GP with selected mode and pit", () => {
         click("#race-button");

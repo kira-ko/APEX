@@ -10,6 +10,10 @@ import {
 
 } from "../game/js/optimization/annealing.js";
 
+import { createTutorialExperiment, inspectTutorialNeighbours, startTutorialSearch,
+    continueTutorialSearch, temperatureExperiment } from "../game/js/systems/annealingTutorial.js";
+
+import { setupEvent } from "../game/js/systems/setupRadio.js";
 import { TRACKS } from "../game/js/data/tracks.js";
 
 import {
@@ -501,6 +505,60 @@ test("A09 — Finalize best configuration", function () {
     );
 });
 
+test("Tutorial evaluates neighbouring configurations with Bellman", () => {
+    const session = createTutorialExperiment();
+    const options = inspectTutorialNeighbours(session);
+    assert(Math.abs(session.initialTime - 662.2810164512116) < 1e-8);
+    assert(Math.abs(options.find(e => e.configuration.a === 0.9).time - 658.7415508506696) < 1e-8);
+    assert(Math.abs(options.find(e => e.configuration.p === 0.7).time - 680.569941659919) < 1e-8);
+});
+
+test("Tutorial accepts a worse step, retains its best and escapes", () => {
+    const session = createTutorialExperiment(true);
+    assert(inspectTutorialNeighbours(session).every(entry => entry.time > session.initialTime));
+    const first = startTutorialSearch(session);
+    assert(first.accepted && Math.abs(first.delta - 11.03273057500303) < 1e-8);
+    assert(Math.abs(first.probability - 0.5760063876082081) < 1e-8);
+    assert(first.currentTime > first.bestTime && first.bestTime === session.initialTime);
+    for (let i = 0; i < 6; i++) assert(continueTutorialSearch(session));
+    assert(session.iteration === 30 && session.resources === 70);
+    assert(Math.abs(session.bestTime - 693.0283707226013) < 1e-8);
+    const reference = createTutorialExperiment(true);
+    for (let i = 0; i < 6; i++) runSetupAction(reference, "EXPLORE");
+    assert(JSON.stringify(reference.history) === JSON.stringify(session.history));
+});
+
+test("Same proposal and draw reject cold and accept after reheating", () => {
+    const cold = createTutorialExperiment(true);
+    cold.temperature = 6;
+    const warm = structuredClone(cold);
+    assert(runSetupAction(warm, "REHEAT"));
+    const a = startTutorialSearch(cold);
+    const b = startTutorialSearch(warm);
+    assert(a.delta === b.delta && a.randomDraw === b.randomDraw && !a.accepted && b.accepted);
+    assert(JSON.stringify(a.candidate) === JSON.stringify(b.candidate));
+});
+
+test("Temperature comparisons and independent candidate use shared randomness", () => {
+    for (const [kind, accepted] of [["contrast", true], ["control", false], ["independent", true]]) {
+        const [cold, warm] = temperatureExperiment(kind);
+        assert(JSON.stringify(cold.candidate) === JSON.stringify(warm.candidate));
+        assert(cold.randomDraw === warm.randomDraw && warm.probability > cold.probability);
+        assert(!cold.accepted && warm.accepted === accepted);
+        assert(cold.bestTime === warm.bestTime);
+    }
+});
+test("Radio distinguishes first improvement and an exhausted run without improvement", () => {
+    const session = createTutorialExperiment(false, 42);
+    const before = { ...session };
+    runSetupAction(session, "REFINE");
+    runSetupAction(session, "REFINE");
+    assert(setupEvent(session, before, "REFINE") === "firstBest");
+    const exhausted = createTutorialExperiment(false, 42);
+    for (let i = 0; i < 12; i++) runSetupAction(exhausted, "EXPLORE");
+    for (let i = 0; i < 8; i++) runSetupAction(exhausted, "REFINE");
+    assert(setupEvent(exhausted) === "noImprovement");
+});
 summary.textContent =
     `RESULT / ${passed} passed, ${failed} failed`;
 

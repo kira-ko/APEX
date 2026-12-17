@@ -1,4 +1,11 @@
 import { gameState } from "./core/state.js";
+import { audio } from "./core/audio.js";
+document.addEventListener("pointerdown", () => audio.unlock(), { once: true });
+document.addEventListener("keydown", () => audio.unlock(), { once: true });
+document.addEventListener("click", event => {
+    if (event.target.closest("button, summary, input[type=radio], input[type=checkbox]")) audio.uiClick();
+});
+document.addEventListener("visibilitychange", () => audio.visibility(document.hidden));
 import { saves } from "./core/save.js";
 import { renderRace } from "./screens/race.js";
 import { renderPreRace } from "./screens/preRace.js";

@@ -1,7 +1,10 @@
+import { asset, engineerPortrait, teamArt } from "./teamShell.js";
 import { guideDialog } from "./guideDialog.js";
+import { audio } from "../core/audio.js";
 import { learning } from "../core/learning.js";
 import { setupEvent } from "../systems/setupRadio.js";
 import { seconds } from "./trainingFormat.js";
+import { ANNEALING_SETTINGS } from "../optimization/annealing.js";
 import { getLanguage } from "../core/i18n.js";
 import { gameState } from "../core/state.js";
 import { autosave } from "./saveNotice.js";
@@ -177,7 +180,7 @@ export function renderSetup() {
 
     app.innerHTML = `
 
-        <section class="page-screen setup-screen">
+        <section class="page-screen setup-screen learning-setup" style="--setup-art:url('${asset("environments/garage.webp")}')">
 
             <header class="strategy-header">
 
@@ -188,6 +191,7 @@ export function renderSetup() {
                     </p>
 
                     <h1>${t("setup.title")}</h1>
+                    <img class="setup-car-art" src="${teamArt("car")}" alt="">
                     <p>${t("season.round")} ${session.round} · ${session.track.name}</p>
 
                 </div>
@@ -206,7 +210,7 @@ export function renderSetup() {
                 ${t("setup.best")} · ${seconds(session.bestTime)} ·
                 ${t("setup.improvement")} · ${seconds(improvement)}</p>
             <p>${t("setup.potentialNote")}</p>
-            <aside id="setup-radio" aria-live="polite"><strong>${t("engineer.title")}</strong> ·
+            <aside id="setup-radio" aria-live="polite">${engineerPortrait()}<strong>${t("engineer.title")}</strong> ·
                 ${t(radio.message ? "setup.radio." + radio.message : "setup.radio.standingBy")}</aside>
             ${session.finalized ? `<button id="ready-hq">${t("season.return")}</button>` : ""}
 
@@ -221,6 +225,7 @@ export function renderSetup() {
                     <strong>
                         ${session.resources} / ${SETUP_SETTINGS.initialResources}
                     </strong>
+                    <progress value="${session.resources}" max="${SETUP_SETTINGS.initialResources}" aria-label="${t("setup.resources")}"></progress>
 
                 </div>
 
@@ -233,6 +238,7 @@ export function renderSetup() {
                     <strong>
                         ${session.temperature.toFixed(2)}
                     </strong>
+                    <progress value="${session.temperature}" max="${ANNEALING_SETTINGS.initialTemperature}" aria-label="${t("setup.temperature")}"></progress>
 
                 </div>
 
@@ -417,6 +423,7 @@ function bindSetupControls(session, radio) {
             const before = { iteration: session.iteration, resources: session.resources,
                 bestTime: session.bestTime, temperature: session.temperature };
             if (runSetupAction(session, action)) {
+                audio.play("experiment");
                 report(setupEvent(session, before, action));
                 renderSetup();
             }
@@ -442,6 +449,7 @@ function bindSetupControls(session, radio) {
             );
 
             if (success) {
+                audio.play("confirm");
                 report(setupEvent(session));
                 renderSetup();
             }

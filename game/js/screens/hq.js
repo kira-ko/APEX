@@ -1,3 +1,5 @@
+import { circuitArt } from "./raceArt.js";
+import { asset, teamArt, teamShell, bindTeamTools } from "./teamShell.js";
 import { bindGarageAccess } from "./garageAccess.js";
 import { isPreparationLocked, shouldIntroduceSeason } from "../systems/progression.js";
 import { autosave } from "./saveNotice.js";
@@ -20,45 +22,35 @@ export function renderHQ(guided = false) {
         && !tutorial.gp2InvitationSeen;
     const gp1Next = current?.round === 1 && !race && tutorial.gp1InvitationPending && !tutorial.gp1InvitationSeen;
     const suspended = race?.status === RACE_STATUS.SUSPENDED;
-    const player = gameState.season.standings.find(row => row.id === "player");
 
-    app.innerHTML = `
-        <section class="page-screen">
-
-            <nav class="navigation">
-                <button class="active">${t("season.hq")}</button>
-                <button id="garage-button" ${isPreparationLocked(gameState) ? 'data-locked="true"' : ""}>${t("season.garage")}</button>
-                <button id="season-button">${t("season.season")}</button>
-            </nav>
-
-            ${isPreparationLocked(gameState) ? `<p>${t("garage.unlockAfterGP1")}</p>` : ""}
-            <p class="eyebrow">${t("season.team")}</p>
-
-            <h1>${gameState.team.name}</h1>
-
-            ${current?.round === 1 && !race ? `<button id="testing">${t("training.menu")}</button>` : ""}
-            <p id="budget">${t("season.budget")}: ${gameState.team.budget}</p>
-            <p>${t("season.points")}: ${gameState.team.points}</p>
-            ${gameState.season.results.length
-                ? `<p>${t("season.position")}: ${player.rank}</p>` : ""}
+    app.innerHTML = teamShell("hq", `
+        <div class="team-scene hq-scene" aria-hidden="true">
+            <img class="scene-environment" src="${asset("environments/hq.webp")}" alt="">
+            <img class="scene-subject" src="${teamArt("driver")}" alt="">
+        </div>
+        <section class="team-card hq-event">
+            <p class="eyebrow">${t("season.hq")}</p>
+            <h1>${t("ui.nextEvent")}</h1>
             ${current ? `
+                <img class="event-cover" src="${circuitArt(current.track)}" alt="">
                 <h2>${t("season.round")} ${current.round} / ${calendar.length}</h2>
                 <p>${current.track.name} · ${t("season.laps")}: ${current.track.laps}</p>
                 ${suspended ? `
                     <p>${t("preRace.paused")} · ${t("race.lap")} ${race.lap} / ${race.track.laps}</p>
                     <button id="resume-button" class="primary-button">${t("preRace.resume")} →</button>
                 ` : `
-                    <button id="race-button" class="primary-button">${t("preRace.briefing")} →</button>
+                    <button id="race-button" class="primary-button">${t("ui.toRace")} →</button>
                 `}
             ` : `
                 <h2>${t("season.done")}</h2>
                 <p>${t("season.count")}: ${gameState.season.results.length} / ${calendar.length}</p>
                 <button id="results-button" class="primary-button">${t("results.view")} →</button>
             `}
-            <button id="menu-button">${t("season.menu")}</button>
-
+            ${current?.round === 1 && !race ? `<button id="testing">${t("training.menu")}</button>` : ""}
+            ${isPreparationLocked(gameState) ? `<small class="muted">${t("garage.unlockAfterGP1")}</small>` : ""}
         </section>
-    `;
+    `);
+    bindTeamTools(app, () => renderHQ(guided));
 
     app.querySelector("#testing")?.addEventListener("click", () => navigateTo("preseason"));
     function acknowledge(key) {
@@ -92,11 +84,6 @@ export function renderHQ(guided = false) {
     document.getElementById("season-button")
         .addEventListener("click", function () {
             navigateTo("season");
-        });
-
-    document.getElementById("menu-button")
-        .addEventListener("click", function () {
-            navigateTo("menu");
         });
 
     document.getElementById("race-button")?.addEventListener("click", function () {

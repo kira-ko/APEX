@@ -97,7 +97,6 @@ try {
         screen("lab.intro", "lab.predict");
         click('[name="prediction"][value="B"]');
         click("#check-prediction");
-        click("#lab-feedback details > summary");
         click("#lab-feedback .lab-explanation summary");
         screen("lab.correct", "lab.theory", "lab.reversal");
         assert(find(".comparison").innerText.includes("417" + decimal + "874"), "Forecast");
@@ -131,7 +130,7 @@ try {
         click("#leave-testing");
         pass(lang + " optional exercises and isolation");
         if (first) {
-            screen("season.team");
+            screen("ui.nextEvent", "ui.toRace");
             assert(gameState.team.points === 0 && gameState.season.results.length === 0, "New season");
         } else {
             click("#start-button");

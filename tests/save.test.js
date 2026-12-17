@@ -106,6 +106,15 @@ test("GP1 radio derives context from the suspended race after reload", manager =
     assert(radio.current().id === "gpRisk");
     assert(radio.current() === radio.current() && serializeGame(gameState) === before);
 });
+test("Cosmetic identity round-trips and validates without changing balance", manager => {
+    assert(!manager.newSeason(true, { name: "", color: "#639FE8" }));
+    assert(!manager.newSeason(true, { name: "Team", color: "red" }));
+    assert(manager.newSeason(true, { name: "Команда <APEX>", color: "#639FE8" }));
+    reload();
+    assert(gameState.team.name === "Команда <APEX>" && gameState.team.color === "#639FE8");
+    assert(gameState.season.standings.find(row => row.id === "player").name === gameState.team.name);
+    assert(gameState.team.budget === 10000 && gameState.car.configuration.p === 0.6);
+});
 test("Empty browser storage", (manager, data) => {
     manager.load();
     assert(!manager.active && !manager.issue && !data.size);

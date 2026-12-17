@@ -1,3 +1,4 @@
+import { validTeamName, validTeamColor } from "../data/teamIdentity.js";
 import { createInitialState, gameState } from "./state.js";
 import { DEVELOPMENT_SETTINGS, DRIVING_MODES } from "../data/settings.js";
 import { TRACKS } from "../data/tracks.js";
@@ -8,6 +9,8 @@ import { SETUP_SETTINGS } from "../systems/setup.js";
 import { ANNEALING_SETTINGS } from "../optimization/annealing.js";
 
 export const SAVE_KEY = "apex.save";
+const restoredRaces = new WeakSet();
+export const isRestoredRace = race => restoredRaces.has(race);
 
 function check(condition) {
     if (!condition) throw new Error("Invalid APEX save");
@@ -80,6 +83,7 @@ function restoreRace(saved, state) {
         initialFuel: historical?.initialState.fuel,
         initialTyres: historical?.initialState.tyres
     });
+    restoredRaces.add(race);
     race.seasonRound = saved.round;
     race.status = RACE_STATUS.DECISION;
     for (const action of saved.actions) {
@@ -150,7 +154,7 @@ function validateSeason(state, initial) {
     check(Array.isArray(results) && results.length <= TRACKS.length);
     check(season.completed === (results.length === TRACKS.length)
         && season.currentRound === Math.min(results.length + 1, TRACKS.length));
-    check(team.name === initial.team.name && team.color === initial.team.color);
+    check(validTeamName(team.name) && validTeamColor(team.color));
     checkConfiguration(car.configuration);
     let budget = initial.team.budget;
     for (const [part, settings] of Object.entries(DEVELOPMENT_SETTINGS)) {
@@ -236,9 +240,15 @@ export function createSaveManager(storage) {
         }
     }
 
-    function newSeason(confirmed = false) {
+    function newSeason(confirmed = false, identity) {
         if ((active || issue) && !confirmed) return false;
         const state = createInitialState();
+        if (identity) {
+            if (!validTeamName(identity.name) || !validTeamColor(identity.color)) return false;
+            state.team.name = identity.name;
+            state.team.color = identity.color;
+            state.season.standings = buildStandings(identity.name, []);
+        }
         state.car.configuration = { p: 0.6, a: 0.8, h: 0.6 };
         state.tutorial.preparationAfterGP1 = true;
         Object.assign(gameState, state);

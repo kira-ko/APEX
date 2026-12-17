@@ -1,3 +1,9 @@
+import { raceBackdrop } from "./raceArt.js";
+import { teamIcon } from "./teamIcon.js";
+import { audio } from "../core/audio.js";
+import { simulateLap } from "../optimization/model.js";
+import { raceColor } from "../rendering/raceColors.js";
+import { escapeMarkup, artwork, teamArt } from "./teamShell.js";
 import { RACE_TYPE } from "../systems/race.js";
 import { gpEngineer } from "../systems/gpEngineer.js";
 import { bindRaceAnalysis } from "./raceAnalysis.js";
@@ -11,6 +17,7 @@ import { navigateTo } from "../core/router.js";
 import {
     drawTrack,
     stopTrackAnimation,
+    getRacePlaybackRate, setRacePlaybackRate,
     animateRaceLap
 } from "../rendering/track.js";
 
@@ -163,10 +170,10 @@ function renderStandings(race) {
 
                         <span
                             class="team-marker"
-                            style="background: ${entry.color}"
+                            style="background: ${raceColor(entry.id, gameState.team.color)}"
                         ></span>
 
-                        <strong>${entry.name}</strong>
+                        <strong>${escapeMarkup(entry.name)}</strong>
 
                         <span class="standing-gap">
                             ${gapText}
@@ -190,7 +197,7 @@ function renderTrackPreview(race) {
         race.totalTime
     );
 
-    drawTrack(canvas, cars);
+    drawTrack(canvas, cars, gameState.team.color);
 }
 
 export function renderRace() {
@@ -205,6 +212,7 @@ export function renderRace() {
         race.status === RACE_STATUS.FINISHED
         || race.status === RACE_STATUS.DNF
     ) {
+        audio.transition("results");
         renderRaceEnd(race);
         return;
     }
@@ -222,7 +230,11 @@ export function renderRace() {
         onChange() {
             if (gameState.race !== race) return;
             if ([RACE_STATUS.FINISHED, RACE_STATUS.DNF].includes(race.status)) {
-                completeSeasonRace(race);
+                if (completeSeasonRace(race)) {
+                    const result = getRoundResult(race.seasonRound);
+                    if ((result?.prize ?? 0) + (result?.funding ?? 0) > 0) audio.play("prize");
+                    audio.transition("results");
+                }
             }
             autosave();
             renderRace();
@@ -238,12 +250,18 @@ export function renderDrivingScreen(race, { engineer, onExit, onChange, onLabClo
     const isDecision =
         race.status === RACE_STATUS.DECISION;
 
+    const preview = isDecision ? simulateLap(race, race.selectedAction, race.car, race.track) : null;
+    const position = training ? null : getRaceStandings(race).find(row => row.isPlayer).position;
+
     app.innerHTML = `
-        <section class="race-screen">
+        <section class="race-screen weekend-race" ${raceBackdrop(race.track)}>
 
             <header class="race-header">
                 <p class="eyebrow">${t("race.control")}</p>
                 <span>${training ? t(race.track.nameKey) : race.track.name}</span>
+                <fieldset class="race-speed"><legend>${t("race.speed")}</legend>
+                    ${[1,2].map(rate => `<button data-race-speed="${rate}" aria-pressed="${getRacePlaybackRate() === rate}">${rate}×</button>`).join("")}
+                </fieldset>
                 <button id="exit-race" ${isDecision ? "" : "disabled"}>
                     ${t(training ? "training.exit" : "preRace.exit")}
                 </button>
@@ -265,7 +283,7 @@ export function renderDrivingScreen(race, { engineer, onExit, onChange, onLabClo
             <div class="race-telemetry">
 
                 <div class="telemetry-item">
-                    <span class="muted">${t("race.fuel")}</span>
+                    <span class="muted resource-label">${artwork("fuel", "resource-art")} ${t("race.fuel")}</span>
 
                     <strong>${race.fuel}</strong>
 
@@ -276,7 +294,7 @@ export function renderDrivingScreen(race, { engineer, onExit, onChange, onLabClo
                 </div>
 
                 <div class="telemetry-item">
-                    <span class="muted">${t("race.tyres")}</span>
+                    <span class="muted resource-label">${artwork("tyre", "resource-art")} ${t("race.tyres")}</span>
 
                     <strong>${race.tyres}%</strong>
 
@@ -287,7 +305,7 @@ export function renderDrivingScreen(race, { engineer, onExit, onChange, onLabClo
                 </div>
 
                 <div class="telemetry-item">
-                    <span class="muted">${t("race.time")}</span>
+                    <span class="muted">${teamIcon("clock")} ${t("race.time")}</span>
 
                     <strong>
                         ${formatTime(race.totalTime)}
@@ -296,10 +314,12 @@ export function renderDrivingScreen(race, { engineer, onExit, onChange, onLabClo
 
             </div>
 
+            ${position ? `<div class="race-position">${teamIcon("rank")} ${t("race.positionNow")} <strong>P${position}</strong></div>` : ""}
             <div class="race-visual">
 
                 <div class="track-container">
 
+                    <span class="pit-live">${t("race.pitLive")}</span>
                     <canvas
                         id="race-canvas" role="img" aria-label="${t("race.track")}"
                         width="680"
@@ -308,7 +328,7 @@ export function renderDrivingScreen(race, { engineer, onExit, onChange, onLabClo
 
                 </div>
 
-                ${engineer ? '<aside id="engineer"></aside>' : ""}${training ? "" : renderStandings(race)}
+                ${training ? "" : renderStandings(race)}
 
             </div>
 
@@ -331,6 +351,9 @@ export function renderDrivingScreen(race, { engineer, onExit, onChange, onLabClo
                 </button>
 
                 ${renderActionWarning(race)}
+                ${preview?.valid ? `<p class="race-preview">${t("guide.preview", {
+                    fuel: preview.fuelConsumption, tyres: preview.tyreWear, time: formatTime(preview.lapTime)
+                })}</p>` : ""}
 
                 <div>
                     <button
@@ -350,6 +373,7 @@ export function renderDrivingScreen(race, { engineer, onExit, onChange, onLabClo
                 </div>
 
             </div>
+            ${engineer ? '<div class="race-radio-slot"><aside id="engineer"></aside></div>' : ""}
 
             <div class="last-lap">
                 <p class="eyebrow">${t("race.last")}</p>
@@ -370,6 +394,14 @@ function bindRaceControls(race, onExit, onChange, onLabClose) {
     const canvas = document.getElementById("race-canvas");
     const ready = () => canvas.isConnected && race.status === RACE_STATUS.DECISION;
 
+    for (const button of document.querySelectorAll("[data-race-speed]")) {
+        button.onclick = () => {
+            setRacePlaybackRate(Number(button.dataset.raceSpeed));
+            for (const item of document.querySelectorAll("[data-race-speed]")) {
+                item.setAttribute("aria-pressed", Number(item.dataset.raceSpeed) === getRacePlaybackRate());
+            }
+        };
+    }
     document.getElementById("exit-race").onclick = () => {
         if (ready()) onExit();
     };
@@ -387,12 +419,20 @@ function bindRaceControls(race, onExit, onChange, onLabClose) {
     document.getElementById("continue-button").onclick = () => {
         if (!ready()) return;
         const result = executeLap(race);
+        if (result.valid && race.pendingResult.action.pitStop) audio.play("pit");
+        if (!result.valid && race.type === RACE_TYPE.TRAINING) audio.transition("results");
         onChange();
         if (!result.valid) return;
 
         const animation = document.getElementById("race-canvas");
+        audio.play("pass");
         animateRaceLap(animation, race, gameState.team, () => {
-            if (animation.isConnected && completeLap(race)) onChange();
+            if (animation.isConnected && completeLap(race)) {
+                if (race.type === RACE_TYPE.TRAINING && race.status === RACE_STATUS.FINISHED) {
+                    audio.transition("results");
+                }
+                onChange();
+            }
         });
     };
 }
@@ -413,12 +453,14 @@ function renderRaceEnd(race) {
         : race.dnfReason === "INSUFFICIENT_TYRES" ? "training.noTyres" : "race.failed");
 
     app.innerHTML = `
-        <section class="start-screen">
+        <section class="start-screen weekend-result" ${raceBackdrop()}>
 
+            <div class="result-summary">
             <p class="eyebrow">${t("race.result")}</p>
 
             <h1>${isFinished ? "P" + playerResult.position : t("season.dnf")}</h1>
             ${renderAwards(getRoundResult(race.seasonRound))}
+            ${isFinished ? `<img class="result-driver" src="${teamArt("portrait")}" alt="">` : ""}
 
             <p>
                 ${isFinished
@@ -434,17 +476,13 @@ function renderRaceEnd(race) {
 
             ${isFinished ? `<p>${t("race.time")} · ${formatTime(race.totalTime)}</p>` : ""}
 
-            <p>${t("race.fuel")} · ${race.fuel}</p>
-
-            <p>${t("race.tyres")} · ${race.tyres}%</p>
-
-            ${renderStandings(race)}
-
-            ${renderRaceAnalysis(race)}
-
             <button id="hq-button" class="primary-button">
                 ${t(gameState.season.completed ? "results.view" : "season.return")}
             </button>
+            </div>
+
+            ${renderStandings(race)}
+            ${renderRaceAnalysis(race)}
 
         </section>
     `;

@@ -1,8 +1,8 @@
+import { raceBackdrop } from "./raceArt.js";
 import { gameState } from "../core/state.js";
+import { audio } from "../core/audio.js";
 import { autosave } from "./saveNotice.js";
 import { guideDialog } from "./guideDialog.js";
-import { simulateLap } from "../optimization/model.js";
-import { seconds } from "./trainingFormat.js";
 import { t } from "../core/i18n.js";
 import { learning } from "../core/learning.js";
 import { navigateTo } from "../core/router.js";
@@ -41,7 +41,7 @@ export function renderTraining(enterSeason, previous = null) {
     const goal = t("training.goal", { laps: goals.finishLaps, seconds: goals.targetTimeExclusive });
 
     app.innerHTML = `
-        <section class="page-screen pre-race testing">
+        <section class="page-screen pre-race testing weekend-briefing" ${raceBackdrop(race.track)}>
             <p class="eyebrow">${t("training.menu")}</p>
             <h1>${t("training.title")}</h1>
             <p>${t("training.intro")}</p>
@@ -49,6 +49,11 @@ export function renderTraining(enterSeason, previous = null) {
                 <section>
                     <h2>${t("training.goals")}</h2>
                     <p>${goal}</p>
+                    <dl>
+                        <div><dt>${t("preRace.time")}</dt><dd>${race.track.baseLapTime} ${t("preRace.seconds")}</dd></div>
+                        <div><dt>${t("preRace.speed")}</dt><dd>${Math.round(race.track.highSpeedRatio * 100)}%</dd></div>
+                        <div><dt>${t("preRace.wear")}</dt><dd>×${race.track.tyreWearFactor}</dd></div>
+                    </dl>
                 </section>
                 <section>
                     <h2>${t("preRace.resources")}</h2>
@@ -69,6 +74,8 @@ export function renderTraining(enterSeason, previous = null) {
     };
     app.querySelector("#start-testing").onclick = () => {
         learning.start(scenarioId);
+        audio.play("start");
+        audio.transition("race");
         refresh();
     };
 
@@ -93,13 +100,6 @@ export function renderTraining(enterSeason, previous = null) {
         if (!finished && race.status !== RACE_STATUS.DNF) {
             renderDrivingScreen(race, { engineer, onExit, onChange: refresh, onLabClose: independent });
             if (race.status === RACE_STATUS.DECISION) {
-                const controls = app.querySelector(".mode-buttons");
-                const preview = simulateLap(race, race.selectedAction, race.car, race.track);
-                if (preview.valid) {
-                    const line = document.createElement("p");
-                    line.textContent = t("guide.preview", { fuel: preview.fuelConsumption, tyres: preview.tyreWear, time: seconds(preview.lapTime) });
-                    controls.after(line);
-                }
                 if (race.lap === 1) offer("start", [["resources",".race-telemetry"], ["modes",".mode-buttons"], ["pit","#pit-button"]]);
                 if (race.lap === 2 && !offered.has("independent")) offer("lab", [["forecast",".engineer-forecast"], ["compare","#strategy-button"]], {
                     onSkip: independent, finishLabel: "race.lab", onFinish: () => app.querySelector("#strategy-button").click()
@@ -115,10 +115,10 @@ export function renderTraining(enterSeason, previous = null) {
             ? (race.totalTime < goals.targetTimeExclusive ? "training.fast" : "training.finish")
             : (race.dnfReason === "INSUFFICIENT_FUEL" ? "training.noFuel" : "training.noTyres");
         app.innerHTML = `
-            <section class="page-screen pre-race testing">
+            <section class="page-screen pre-race testing weekend-result" ${raceBackdrop()}>
                 <p class="eyebrow">${t("training.menu")}</p>
-                <h1>${finished ? formatTime(race.totalTime) : t("training.dnf")}</h1>
-                <p>${t(result)}</p>
+                <p class="result-outcome">${t(result)}</p>
+                <h1 class="result-clock">${finished ? formatTime(race.totalTime) : t("training.dnf")}</h1>
                 <p>${t("season.laps")} · ${race.actionHistory.length} / ${goals.finishLaps}</p>
                 <aside id="engineer"></aside>
                 <p>${t(finished ? previous?.finished && previous.time > race.totalTime ? "guide.improved" : race.totalTime < goals.targetTimeExclusive ? "guide.both" : firstFinish ? "guide.firstFinish" : "guide.finish" : "guide.dnf")}</p>

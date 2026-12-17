@@ -1,4 +1,6 @@
+import { asset } from "./teamShell.js";
 import { renderTemperatureLab } from "./annealingTemperature.js";
+import { audio } from "../core/audio.js";
 import { t } from "../core/i18n.js";
 import { learning } from "../core/learning.js";
 import { navigateTo } from "../core/router.js";
@@ -33,7 +35,7 @@ export function renderAnnealingTutorial() {
     }
 
     function shell() {
-        app.innerHTML = `<section class="page-screen">
+        app.innerHTML = `<section class="page-screen learning-setup learning-tutorial" style="--setup-art:url('${asset("environments/garage.webp")}')">
             <h1>${tr("title")}</h1>
             <p>${tr("isolated")}</p>
             <button id="leave-anneal">${t("setup.title")}</button>
@@ -81,12 +83,17 @@ export function renderAnnealingTutorial() {
         form.onchange = () => observation.replaceChildren();
         form.onsubmit = event => {
             event.preventDefault();
+            audio.play("experiment");
             const { configuration, time } = options[Number(form.elements.candidate.value)];
             const delta = time - session.initialTime;
             const actual = Math.abs(delta) < 1e-8 ? "same" : delta < 0 ? "better" : "worse";
+            const axis = ["p", "a", "h"].find(key => configuration[key] !== session.car.configuration[key]);
+            const direction = configuration[axis] > session.car.configuration[axis] ? "increase" : "decrease";
             observation.innerHTML = `<p><strong>${compact(configuration)} · ${seconds(time)} · ${difference(time, session.initialTime)}</strong></p>
                 <p>${t(form.elements.prediction.value === actual ? "lab.correct" : "lab.wrong")}</p>
-                <button id="next-local">${tr("localTitle")}</button><p>${tr("bellman")}</p>`;
+                <p>${tr("change", { parameter: t({p:"setup.power", a:"setup.aero", h:"setup.suspension"}[axis]), direction: tr(direction), before: compact(session.car.configuration), after: compact(configuration), start: seconds(session.initialTime), finish: seconds(time), result: tr(actual) })}</p>
+                <p>${tr("effect" + axis.toUpperCase())} ${form.elements.prediction.value !== actual ? tr("unexpected") : ""}</p>
+                <p>${tr("neighbourExplanation")}</p><button id="next-local">${tr("localTitle")}</button>`;
             observation.querySelector("button").onclick = () => start(true);
             learning.markSeen(scenario, "comparison");
         };

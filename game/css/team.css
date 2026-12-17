@@ -1,0 +1,377 @@
+
+/* Desktop team workspace */
+.page-screen.team-shell {
+    max-width: none; width: 100%; margin: 0; padding: 0; min-height: 100dvh;
+    display: grid; grid-template: auto 1fr / 116px minmax(0, 1fr);
+    background: var(--bg); color: var(--text);
+}
+.team-shell button, .team-tools summary {
+    min-height: 42px; border-radius: var(--radius); padding: var(--space-2) var(--space-3);
+}
+.team-shell button { background: var(--surface-raised); color: var(--text); border: 1px solid var(--border); }
+.team-shell button:not(:disabled):hover { background: var(--border); color: var(--text); }
+.team-shell button.primary-button { background: var(--brand-accent); color: var(--bg); border-color: transparent; font-weight: 750; }
+.team-shell button.primary-button:not(:disabled):hover { background: var(--text); color: var(--bg); }
+.team-shell button:focus-visible, .team-shell summary:focus-visible, .guide-dialog button:focus-visible { outline: 2px solid var(--info); outline-offset: 3px; }
+.team-nav {
+    grid-area: 1 / 1 / 3; background: var(--surface); border-right: 1px solid var(--border);
+    display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-3) var(--space-2);
+}
+.team-wordmark { font: 900 1.55rem var(--font-display); letter-spacing: -.08em; margin: .4rem auto 1rem; }
+.team-wordmark span { color: var(--brand-accent); }
+.team-nav button { display: grid; gap: .15rem; justify-items: center; padding: .5rem .3rem; background: transparent; border-color: transparent; }
+.team-nav button > span { font-size: 1.15rem; line-height: 1; }
+.team-nav button[aria-current="page"] { background: var(--surface-raised); border-color: var(--border); color: var(--brand-accent); }
+.team-nav button[data-locked] { color: var(--text-muted); }
+.team-nav button[data-locked] > span::after { content: " · ×"; color: var(--warning); }
+.team-bar {
+    grid-column: 2; display: flex; align-items: center; gap: var(--space-4);
+    min-width: 0; padding: var(--space-2) var(--space-4);
+    border-bottom: 1px solid var(--border); background: var(--surface);
+}
+.team-identity { display: flex; align-items: center; gap: .5rem; min-width: 0; }
+.team-identity strong { overflow-wrap: anywhere; }
+.team-identity img { width: 40px; height: 40px; object-fit: cover; object-position: top; border-radius: 50%; background: var(--surface-raised); border: 2px solid var(--team-color); }
+.team-stats { display: flex; gap: clamp(.55rem, 3vw, 2rem); margin: 0 0 0 auto; }
+.team-stats dt { color: var(--text-muted); font-size: .75rem; }
+.team-stats dd { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.team-tools { position: relative; }
+.team-tools summary { display: flex; align-items: center; cursor: pointer; }
+.team-tools > div { position: absolute; z-index: 3; right: 0; top: 100%; width: min(250px, 85vw); padding: .75rem; background: var(--surface-raised); border: 1px solid var(--border); border-radius: var(--radius); }
+.team-languages { display: flex; gap: .4rem; }
+.team-languages [aria-pressed="true"] { border-color: var(--brand-accent); }
+.team-hq .team-content { align-content: start; }
+.team-content { min-width: 0; padding: clamp(.8rem, 2.4vw, 2rem); }
+.team-hq .team-content, .garage-display { display: grid; grid-template-columns: minmax(0, 2fr) minmax(245px, 1fr); gap: var(--space-3); align-items: stretch; }
+.team-content h1, .team-content h2 { font-family: var(--font-display); line-height: 1.05; margin: 0 0 .55rem; }
+.team-content h1 { font-size: clamp(1.65rem, 3vw, 2.75rem); }
+.team-content h2 { font-size: clamp(1.1rem, 2vw, 1.6rem); }
+.team-card { min-width: 0; border: 1px solid var(--border); background: var(--surface); border-radius: var(--radius); padding: clamp(.8rem, 2vw, 1.5rem); }
+.team-card .eyebrow { margin-top: 0; }
+.hq-event .primary-button, .garage-current .primary-button { margin: .35rem 0; }
+.hq-event { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: .55rem; }
+.hq-event p, .garage-current p { margin: .15rem 0; }
+.hq-event small { line-height: 1.4; }
+.team-scene { max-height: 48dvh; width: 100%; align-self: start; position: relative; overflow: hidden; isolation: isolate; border-radius: var(--radius); background: var(--surface-raised); aspect-ratio: 16 / 9; }
+.team-scene img { position: absolute; display: block; }
+.scene-environment { inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.hq-scene .scene-subject { height: 94%; max-width: 75%; object-fit: contain; left: 10%; bottom: -3%; }
+.garage-scene .scene-subject { width: 74%; height: 91%; object-fit: contain; left: 13%; bottom: -7%; filter: drop-shadow(0 10px 12px #14151780); }
+.garage-current > h2 { margin-top: 0; }
+.garage-current { display: grid; align-content: center; gap: .5rem; }
+.garage-current button { justify-self: start; }
+.garage-development { margin-top: var(--space-3); }
+.garage-development > h2 { display: inline-block; margin-right: .65rem; }
+.upgrade-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: .65rem; margin-top: .55rem; }
+.team-garage .garage-upgrade { display: flex; flex-direction: column; align-items: stretch; justify-content: space-between; gap: .65rem; margin: 0; padding: .8rem; }
+.level-segments { display: flex; gap: .25rem; margin-top: .5rem; }
+.level-segments i { width: 1.4rem; height: .3rem; border-radius: 20px; background: var(--border); }
+.level-segments .filled { background: var(--success); }
+aside.guide-dialog { background: var(--surface); border: 1px solid var(--border); border-left: 3px solid var(--info); border-radius: var(--radius); box-shadow: 0 10px 28px #14151770; max-height: 45dvh; overflow: auto; }
+.guide-dialog strong, .engineer-radio { display: flex; align-items: center; gap: .55rem; }
+.engineer-portrait { width: 36px; height: 36px; border-radius: .4rem; object-fit: cover; object-position: top; background: var(--surface-raised); }
+.guide-dialog .engineer-portrait { width: 54px; height: 54px; object-fit: contain; }
+.guide-dialog p { line-height: 1.45; }
+@media (min-width: 761px) {
+    .team-bar { position: sticky; top: 0; z-index: 2; }
+}
+@media (max-width: 760px) {
+    .page-screen.team-shell { display: block; padding-bottom: calc(64px + env(safe-area-inset-bottom)); }
+    .team-bar { position: sticky; top: 0; z-index: 2; display: grid; grid-template-columns: minmax(0,1fr) auto; gap: .25rem .6rem; padding: .45rem .75rem; }
+    .team-identity img { width: 28px; height: 28px; }
+    .team-tools { grid-column: 2; grid-row: 1; }
+    .team-tools summary { min-height: 36px; padding: .35rem; }
+    .team-stats { grid-column: 1 / -1; margin: 0; justify-content: space-between; gap: .4rem; }
+    .team-nav { position: fixed; z-index: 3; inset: auto 0 0; padding: .2rem .55rem calc(.2rem + env(safe-area-inset-bottom)); display: grid; grid-template-columns: repeat(3,1fr); border: 0; border-top: 1px solid var(--border); }
+    .team-nav .team-wordmark { display: none; }
+    .team-nav button { min-height: 48px; }
+    .team-hq .team-content, .garage-display { grid-template-columns: minmax(0,1fr); gap: .65rem; }
+    .team-scene { aspect-ratio: 2.25; max-height: min(235px, 26dvh); }
+    .team-garage .garage-scene { aspect-ratio: 2.4; }
+    .garage-current { grid-template-columns: repeat(3,minmax(0,1fr)); gap: .4rem; }
+    .garage-current h2, .garage-current .eyebrow, .garage-current button { grid-column: 1 / -1; }
+    .garage-current p { font-size: .83rem; }
+    .upgrade-grid { grid-template-columns: minmax(0,1fr); }
+    .team-garage .garage-upgrade { display: grid; grid-template-columns: minmax(0,1fr) minmax(100px,auto); align-items: center; padding: .65rem; }
+    .team-garage .garage-upgrade p { margin: .3rem 0 0; font-size: .84rem; }
+    .team-content aside.guide-dialog { position: relative; inset: auto; width: auto; max-height: none; scroll-margin-bottom: 60px; }
+    .team-garage .team-content aside.guide-dialog { margin-top: .65rem; }
+    .team-content aside.guide-dialog[hidden] { display: none; }
+    html:has(.team-shell) { scroll-padding-top: 100px; scroll-padding-bottom: 60px; }
+}
+
+/* Keep controls shrinkable at the layout viewport, including long locale strings. */
+.team-bar > *, .team-stats > *, .team-identity > *, .team-nav button,
+.team-card > *, .garage-upgrade > *, .team-tools > div { min-inline-size: 0; }
+.team-shell button, .team-tools summary, .team-content h2, .team-stats dt {
+    overflow-wrap: anywhere;
+}
+.team-identity img { flex: 0 0 auto; }
+.team-icon { display: inline-block; flex: 0 0 auto; inline-size: 1.15em; block-size: 1.15em; vertical-align: -.2em; }
+.team-nav button > .team-icon { font-size: 1.35rem; }
+.team-nav button[data-locked] .team-icon { color: var(--warning); }
+.team-tools summary, .team-stats dt { gap: .3em; }
+.team-stats dt { display: flex; align-items: center; }
+.team-stats dt .icon-coin, .upgrade-price .icon-coin { color: var(--warning); }
+.upgrade-price { display: inline-flex; align-items: center; gap: .28rem; margin-inline-start: .45rem; }
+.upgrade-art { display: grid; place-items: center; inline-size: 3rem; aspect-ratio: 1; border-radius: var(--radius); background: var(--surface-raised); color: var(--info); }
+.upgrade-art .team-icon { inline-size: 1.7rem; block-size: 1.7rem; }
+.team-garage .garage-upgrade > button { margin: 0; }
+.engineer-radio .icon-signal { margin-inline-start: auto; color: var(--success); }
+#engineer:has(.engineer-radio) { border-inline-start: 2px solid var(--success); background: var(--surface); border-radius: var(--radius); }
+aside.engineer-guide .engineer-portrait { inline-size: 4.5rem; block-size: 4.5rem; }
+@media (min-width: 761px) {
+    .team-hq .team-content {
+        --hero-inset: clamp(.85rem, 3vw, 2.75rem);
+        grid-template-columns: minmax(0, 1fr) minmax(240px, min(32vw, 400px));
+        grid-template-rows: auto minmax(0, 1fr);
+        align-content: stretch;
+    }
+    .team-hq .hq-scene { grid-area: 1 / 1 / 3 / 3; align-self: stretch; min-height: max(410px, calc(100dvh - 8.5rem)); max-height: none; aspect-ratio: auto; }
+    .team-hq .hq-event { grid-area: 1 / 2; z-index: 1; margin: var(--hero-inset) var(--hero-inset) 0 0; background: var(--surface); }
+    .team-hq .hq-scene .scene-subject { height: min(81%, 640px); max-width: 57%; left: 8%; bottom: 1%; }
+    .team-content > aside.engineer-guide { position: relative; inset: auto; width: auto; max-height: none; margin-block-start: var(--space-3); }
+    .team-hq .team-content > aside.engineer-guide { grid-area: 2 / 2; z-index: 1; align-self: end; margin: var(--space-3) var(--hero-inset) var(--hero-inset) 0; }
+    .team-garage .garage-scene { aspect-ratio: auto; min-height: clamp(275px, calc(100dvh - 340px), 650px); max-height: none; }
+    .team-garage .garage-current { align-self: stretch; }
+    .team-garage .garage-upgrade { display: grid; grid-template-columns: auto minmax(0,1fr); align-content: start; }
+    .team-garage .garage-upgrade > button { grid-column: 1 / -1; }
+}
+@media (max-width: 760px) {
+    .page-screen.team-shell { inline-size: 100%; max-inline-size: 100%; margin-inline: 0; padding-inline: 0; }
+    .team-bar { padding-inline: max(.75rem, env(safe-area-inset-left)) max(.75rem, env(safe-area-inset-right)); }
+    .team-stats { display: grid; grid-template-columns: minmax(0,.8fr) minmax(0,1.35fr) minmax(0,.75fr) minmax(0,.65fr); align-items: start; }
+    .team-stats dt { font-size: .73rem; }
+    .team-stats dd { white-space: normal; overflow-wrap: anywhere; font-size: .89rem; }
+    .team-nav { inset-inline: 0; grid-template-columns: repeat(3,minmax(0,1fr)); padding-inline: max(.4rem, env(safe-area-inset-left)) max(.4rem, env(safe-area-inset-right)); }
+    .team-shell .team-content { padding-inline: max(.8rem, env(safe-area-inset-left)) max(.8rem, env(safe-area-inset-right)); }
+    .team-garage .garage-upgrade { grid-template-columns: 2.1rem minmax(0,1fr); align-items: start; gap: .5rem; }
+    .team-garage .garage-upgrade > button { grid-column: 2; justify-self: start; min-height: 44px; }
+    .upgrade-art { inline-size: 2.1rem; }
+    .upgrade-art .team-icon { inline-size: 1.25rem; block-size: 1.25rem; }
+    .team-shell .garage-current p { overflow-wrap: anywhere; }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+    .team-bar { position: relative; top: auto; }
+    .team-nav { position: static; display: flex; flex-direction: row; justify-content: center; }
+    .page-screen.team-shell { display: block; padding-block-end: 0; }
+    .team-shell .team-content { grid-template-columns: minmax(0,1fr); }
+    .team-hq .hq-scene, .team-hq .hq-event, .team-content > aside.engineer-guide { grid-area: auto; margin: 0; }
+    .team-hq .hq-scene, .team-garage .garage-scene { min-height: 0; aspect-ratio: 2.5; max-height: 50dvh; }
+}
+
+/* Team Management */
+.management-menu { min-height: 100dvh; display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(320px, .85fr); background: var(--bg); }
+.management-art { position: relative; isolation: isolate; min-height: 300px; overflow: clip; background: var(--surface-raised); }
+.management-art::after { content: ""; position: absolute; inset: 45% 0 0; background: linear-gradient(transparent, var(--bg)); opacity: .4; pointer-events: none; }
+.management-art .scene-environment { position: absolute; }
+.menu-car, .menu-driver { position: absolute; object-fit: contain; z-index: 1; }
+.menu-car { width: 86%; height: 75%; bottom: 1%; left: 7%; filter: drop-shadow(0 10px 12px #14151780); }
+.team-create .menu-car { width: 70%; left: 25%; height: 64%; }
+.menu-driver { width: 43%; height: 76%; left: 2%; bottom: 0; }
+.management-panel { min-width: 0; padding: clamp(1.25rem, 4vw, 4.5rem); align-self: center; display: flex; flex-direction: column; align-items: flex-start; gap: .75rem; }
+.management-panel .language-switch { display: flex; gap: .4rem; }
+.management-panel h1 { font: 800 clamp(1.85rem, 4vw, 3.6rem)/1 var(--font-display); margin: 0; }
+.management-panel .apex-mark { font: 950 clamp(4.5rem, 10vw, 10rem)/.87 var(--font-display); letter-spacing: -.105em; font-style: oblique 10deg; padding-right: .12em; }
+.apex-mark span { color: var(--brand-accent); }
+.management-panel .eyebrow, .management-panel p { margin: 0; }
+.saved-team { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: .8rem 1rem; width: 100%; overflow-wrap: anywhere; }
+.saved-team p { margin-top: .35rem; color: var(--text-muted); }
+.management-panel button { border-radius: var(--radius); }
+.management-panel .primary-button { margin: .25rem 0; }
+#create-team { display: grid; width: 100%; gap: .55rem; }
+#create-team input[name="name"] { inline-size: 100%; min-height: 44px; padding: .6rem .75rem; color: var(--text); background: var(--surface-raised); border: 1px solid var(--border); border-radius: var(--radius); font: inherit; }
+.team-palette { min-inline-size: 0; display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: .35rem; border: 0; margin: .25rem 0; padding: 0; }
+.team-palette legend { margin-bottom: .45rem; }
+.team-palette label { position: relative; min-width: 0; padding: .45rem .35rem; display: flex; align-items: center; gap: .35rem; min-height: 44px; border: 1px solid var(--border); border-radius: var(--radius); font-size: .88rem; overflow-wrap: anywhere; }
+.team-palette label:has(input:checked) { border-color: var(--text); background: var(--surface-raised); }
+.team-palette label:focus-within { outline: 2px solid var(--info); }
+.team-palette input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
+.team-swatch { flex: 0 0 .85rem; height: .85rem; border-radius: 50%; background: var(--swatch); }
+#team-form-error:empty { display: none; }
+#team-form-error { color: var(--warning); }
+.team-stats > div { display: flex; align-items: center; gap: .4rem; }
+.team-stats > div > .team-icon { color: var(--text-muted); }
+.team-stats > #budget > .team-icon { color: var(--warning); }
+.team-season #season-calendar { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,240px),1fr)); gap: var(--space-3); }
+.season-round-card[data-status="CURRENT"] { border-color: var(--brand-accent); }
+.season-round-card details { margin-top: .7rem; }
+.season-round-card canvas { display: block; max-width: 100%; height: auto; }
+.season-round-card dl > div { display: flex; justify-content: space-between; gap: .5rem; }
+.team-season .championship { max-width: 100%; }
+@media (min-width: 1000px) and (min-height: 501px) {
+    .page-screen.team-shell { grid-template-columns: clamp(116px, 9.5vw, 150px) minmax(0,1fr); }
+    .team-shell .team-bar { min-height: clamp(69px, 8.5vh, 90px); }
+    .team-identity { font-size: clamp(1rem, 1.4vw, 1.3rem); }
+    .team-stats dd { font-size: clamp(1rem, 1.2vw, 1.25rem); }
+    .team-nav button { min-height: clamp(54px, 7vh, 72px); font-size: clamp(.85rem, 1vw, 1rem); }
+    .hq-event { padding: clamp(1.2rem, 2.4vw, 2.5rem); font-size: clamp(1rem, 1.25vw, 1.2rem); }
+    .hq-event .primary-button { min-height: 52px; font-size: 1rem; }
+    .garage-display { position: relative; grid-template-columns: minmax(0,2fr) minmax(280px,1fr); }
+    .garage-display .garage-scene { grid-area: 1 / 1 / 2 / 3; }
+    .garage-display .garage-current { grid-area: 1 / 2; z-index: 1; align-self: center; margin-inline-end: 1rem; background: color-mix(in srgb, var(--surface) 96%, transparent); }
+    .garage-display .scene-subject { width: 60%; left: 3%; height: 94%; }
+    aside.engineer-guide.guide-spotlight { overflow: visible; }
+    aside.engineer-guide.guide-spotlight .engineer-portrait { position: absolute; width: min(33vw, 420px); height: min(52vh, 445px); right: calc(100% + .4rem); bottom: 0; object-fit: contain; background: transparent; pointer-events: none; filter: drop-shadow(0 10px 10px #14151760); }
+    .team-garage aside.engineer-guide.guide-spotlight { width: min(55%, 540px); margin-inline-start: auto; }
+}
+@media (max-width: 760px) {
+    .management-menu { grid-template-columns: minmax(0,1fr); }
+    .management-art { min-height: 0; height: min(32dvh, 270px); }
+    .management-panel { padding: 1rem; gap: .55rem; }
+    .team-stats > div { gap: .22rem; }
+    .team-stats > div > .team-icon { font-size: .78rem; }
+    .team-stats > div > div { min-width: 0; }
+}
+
+@media (min-width: 1000px) and (min-height: 501px) {
+    .team-hq:has(.guide-spotlight) .hq-scene .scene-subject { left: 0; max-width: 49%; }
+}
+
+/* Race Weekend */
+.team-stats > div > .team-icon { font-size: clamp(1.05rem, 1.65vw, 1.5rem); }
+.team-tools > summary > .team-icon { font-size: clamp(1rem, 1.6vw, 1.35rem); }
+.event-cover, .round-cover { display: block; width: 100%; aspect-ratio: 2.45; object-fit: cover; border-radius: var(--radius); }
+.event-cover { margin-block: .2rem; }
+.round-cover { margin-bottom: .65rem; }
+.season-round-card[data-status="UPCOMING"] .round-cover { opacity: .8; }
+.season-round-card[data-status="COMPLETED"] { border-color: color-mix(in srgb,var(--success) 38%,var(--border)); }
+.weekend-briefing, .weekend-result, .weekend-race {
+    background: linear-gradient(180deg, #141517a6, var(--bg) 72%), var(--race-art) center top / 100% auto no-repeat, var(--bg);
+    border-radius: var(--radius);
+}
+.weekend-briefing, .weekend-result { border: 1px solid var(--border); }
+.weekend-briefing > h1 { font-size: clamp(2.2rem, 6vw, 5rem); }
+.weekend-briefing .pre-race-grid { grid-template-columns: repeat(auto-fit,minmax(min(100%,255px),1fr)); gap: .75rem; }
+.weekend-briefing .pre-race-grid > section { background: color-mix(in srgb,var(--surface) 94%,transparent); border: 1px solid var(--border); border-radius: var(--radius); }
+.weekend-result.start-screen { justify-content: flex-start; min-height: 100dvh; padding: clamp(1rem,4vw,3rem); gap: .25rem; }
+.weekend-result.start-screen h1 { font-size: clamp(3rem, 10vw, 7rem); }
+.weekend-result .race-analysis, .weekend-result .standings { background: var(--surface); width: min(100%, 900px); border-radius: var(--radius); }
+.weekend-result .result-outcome { font-size: clamp(1.35rem, 3vw, 2.35rem); font-weight: 750; margin: .5rem 0; }
+.weekend-result h1.result-clock { font: 650 clamp(1.35rem,4vw,2.1rem)/1.1 var(--font-display); margin: .3rem 0; }
+.weekend-result.season-results { padding: clamp(.85rem,3vw,2rem); }
+.race-screen.weekend-race { max-width: 1540px; padding: clamp(.65rem,2vw,1.9rem); }
+.weekend-race .race-header { grid-area: header; margin: 0; }
+.weekend-race .race-heading { grid-area: lap; margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: .65rem; }
+.weekend-race .race-heading h1 { font-size: clamp(1.6rem,3.8vw,3.1rem); margin: 0; }
+.weekend-race .race-heading p, .weekend-race .race-header .eyebrow { margin: 0; }
+.weekend-race .race-telemetry { grid-area: telemetry; margin: 0; gap: .4rem; grid-template-columns: repeat(3,minmax(0,1fr)); }
+.weekend-race .telemetry-item { min-width: 0; gap: .3rem; padding: .5rem .65rem; border: 1px solid var(--border); background: var(--surface); border-radius: var(--radius); }
+.weekend-race .telemetry-item strong { font-size: clamp(1.1rem,3vw,2rem); }
+.weekend-race .telemetry-item .muted { font-size: .79rem; }
+.weekend-race .race-position { grid-area: position; border-radius: var(--radius); padding: .45rem .7rem; background: var(--surface); }
+.weekend-race .race-visual { grid-area: map; display: flex; flex-direction: column; min-width: 0; gap: .6rem; margin: 0; }
+.weekend-race .track-container { position: relative; border: 1px solid var(--border); background: #141517e8; border-radius: var(--radius); width: 100%; display: grid; place-items: center; }
+.weekend-race #race-canvas { display: block; width: 100%; max-height: 42dvh; object-fit: contain; }
+.weekend-race .race-controls { grid-area: decisions; min-width: 0; padding: .7rem; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); margin: 0; }
+.weekend-race .last-lap { grid-area: last; margin: 0; padding: .35rem 0; }
+.weekend-race .mode-buttons { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: .35rem; margin: .4rem 0; }
+.weekend-race button { padding: .55rem .65rem; min-height: 42px; overflow-wrap: anywhere; border-radius: var(--radius); }
+.weekend-race .race-controls .primary-button { margin: .35rem 0; }
+.weekend-race .race-controls .eyebrow { margin: .4rem 0; }
+.race-speed { min-inline-size: 0; border: 0; padding: 0; margin: 0; }
+.race-speed legend { font-size: .7rem; color: var(--text-muted); }
+.race-speed button[aria-pressed="true"] { border-color: var(--brand-accent); color: var(--brand-accent); }
+.race-preview { font-variant-numeric: tabular-nums; color: var(--text); font-size: .84rem; line-height: 1.45; }
+.pit-live { display: none; position: absolute; inset: .5rem auto auto .5rem; border-radius: var(--radius); padding: .35rem .55rem; background: var(--surface-raised); color: var(--warning); z-index: 1; }
+.pit-active > .pit-live { display: block; }
+.race-screen.weekend-race { display:grid; gap: .6rem; grid-template: "header header" auto "lap position" auto "telemetry decisions" auto "map decisions" 1fr "last last" auto / minmax(0,1.65fr) minmax(300px,1fr); align-items: start; }
+.weekend-race .race-visual > #engineer { order: 2; }
+.weekend-race .race-visual > .standings { width: 100%; }
+.player-row .team-marker { outline: 1px solid var(--text); outline-offset: 2px; }
+@media (max-width: 740px) {
+    .team-stats > div > .team-icon { font-size: 1rem; }
+    .event-cover { aspect-ratio: 4; }
+    .race-screen.weekend-race { grid-template: "header" "lap" "position" "telemetry" "decisions" "map" "last" / minmax(0,1fr); }
+    .weekend-race .race-header { gap: .3rem; }
+    .weekend-race .race-header .eyebrow { display: none; }
+    .weekend-race #race-canvas { max-height: 28dvh; }
+    .weekend-race .race-controls { padding: .6rem; }
+    .weekend-race .race-controls button { min-height: 44px; }
+}
+
+.weekend-race > aside.engineer-guide { grid-column: 1 / -1; position: relative; inset: auto; width: min(100%, 38rem); max-height: none; scroll-margin-block: .6rem; }
+.weekend-race #engineer { margin-top: .55rem; }
+
+.weekend-result .result-driver { object-fit: contain; width: clamp(90px,18vw,180px); height: clamp(90px,18vw,180px); }
+@media (max-width:740px) {
+    .race-screen.weekend-race:has(> .engineer-guide) { grid-template: "header" "lap" "position" "telemetry" "decisions" "guide" "map" "last" / minmax(0,1fr); }
+    .weekend-race > aside.engineer-guide { grid-area: guide; }
+}
+
+.weekend-result .result-summary { background: color-mix(in srgb,var(--surface) 92%,transparent); border: 1px solid var(--border); border-radius: var(--radius); padding: clamp(.85rem,2.4vw,2rem); width: min(100%, 590px); margin-block: .5rem; }
+.weekend-result .result-summary p { margin: .4rem 0; }
+.weekend-result .result-summary h1 { margin: .45rem 0; }
+.weekend-result .result-summary .primary-button { margin: .65rem 0 0; }
+.weekend-result .result-summary .result-driver { width: 76px; height: 76px; border-radius: 50%; border: 1px solid var(--border); }
+.race-screen.weekend-race { grid-template: "header header" auto "lap position" auto "telemetry decisions" auto "map radio" 1fr "last last" auto / minmax(0,1.65fr) minmax(300px,1fr); }
+.weekend-race .race-radio-slot { grid-area: radio; min-width: 0; }
+.weekend-race .race-radio-slot #engineer { margin: 0; }
+.weekend-race .race-radio-slot .engineer-forecast { background: var(--surface); padding: .55rem; border-radius: var(--radius); margin: 0 0 .4rem; }
+
+/* Radio and motion */
+#engineer:has(.engineer-radio) { border-inline-start-color: var(--team-color); }
+.engineer-radio .engineer-portrait { border: 2px solid var(--team-color); }
+.engineer-radio .icon-signal { color: var(--team-color); }
+.radio-wave { display: inline-flex; height: 18px; align-items: center; gap: 2px; color: var(--team-color); }
+.radio-wave i { display: block; width: 3px; height: 4px; background: currentColor; border-radius: 2px; }
+.radio-wave i:nth-child(2) { height: 9px; }
+.radio-wave i:nth-child(3) { height: 13px; }
+.radio-wave i:nth-child(4) { height: 7px; }
+.radio-active .radio-wave i { animation: radio-pulse .48s ease-in-out infinite alternate; }
+.radio-active .radio-wave i:nth-child(2) { animation-delay: .08s; }
+.radio-active .radio-wave i:nth-child(3) { animation-delay: .16s; }
+.radio-active .radio-wave i:nth-child(4) { animation-delay: .24s; }
+.radio-new { animation: radio-enter .25s ease-out; }
+aside.engineer-guide { animation: radio-enter .25s ease-out; }
+aside.engineer-guide .engineer-portrait { animation: character-enter .35s ease-out; }
+.result-summary { animation: radio-enter .3s ease-out; }
+button { transition: transform .12s ease, border-color .12s ease, background-color .12s ease; }
+button:not(:disabled):active { transform: scale(.98); }
+@keyframes radio-pulse { from { height: 4px; } to { height: 17px; } }
+@keyframes radio-enter { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@keyframes character-enter { from { opacity: 0; transform: translateX(10px); } to { opacity: 1; transform: none; } }
+.audio-options { display: grid; gap: .45rem; border: 1px solid var(--border); margin: .6rem 0; min-width: 0; }
+.audio-options label { display: grid; gap: .2rem; }
+.audio-options input[type="range"] { width: 100%; accent-color: var(--brand-accent); }
+.team-stats > div > .team-icon { width: 1.4rem; height: 1.4rem; align-self: center; }
+.team-stats > div > div { min-width: 0; line-height: 1.25; }
+.audio-standalone { position: fixed; z-index: 3; right: .6rem; bottom: .6rem; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); }
+.audio-standalone summary { cursor: pointer; padding: .6rem; }
+.audio-standalone fieldset { display: grid; gap: .45rem; max-width: min(250px, 85vw); border: 0; }
+.audio-standalone label { display: grid; gap: .2rem; }
+body:has(dialog[open]) .audio-standalone { visibility: hidden; }
+@media (max-width: 760px) {
+    .team-stats > div > .team-icon { width: 1.05rem; height: 1.05rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .radio-new, .radio-active .radio-wave i, aside.engineer-guide,
+    aside.engineer-guide .engineer-portrait, .result-summary { animation: none; }
+    button { transition: none; }
+}
+
+/* Illustrated objects, with compact line navigation on touch screens. */
+.team-nav .nav-line-icon { display: none; }
+.team-nav .nav-art { display: block; width: clamp(36px, 3.2vw, 44px); height: 44px; object-fit: contain; }
+.metric-coin { width: 1.65rem; height: 1.65rem; object-fit: contain; flex: 0 0 auto; }
+.price-coin { width: 1.15rem; height: 1.15rem; object-fit: contain; vertical-align: middle; }
+.team-stats > div { align-items: center; }
+.upgrade-art { width: clamp(72px, 6vw, 92px); height: 92px; background: transparent; }
+.upgrade-image { width: 100%; height: 100%; object-fit: contain; }
+.team-garage .garage-upgrade { grid-template-columns: auto minmax(0, 1fr); align-content: start; }
+.team-garage .garage-upgrade > button { grid-column: 1 / -1; }
+.resource-label { display: flex; align-items: center; gap: .35rem; }
+.resource-art { width: 30px; height: 30px; object-fit: contain; flex: 0 0 auto; }
+@media (max-width: 760px) {
+    .team-nav .nav-line-icon { display: block; line-height: 1; }
+    .team-nav .nav-art { display: none; }
+    .metric-coin { width: 1.25rem; height: 1.25rem; }
+    .team-garage .garage-upgrade { grid-template-columns: 52px minmax(0,1fr); }
+    .team-garage .garage-upgrade > button { grid-column: 2; }
+    .upgrade-art { width: 52px; height: 52px; }
+    .resource-art { width: 24px; height: 24px; }
+}
+@media (max-width:740px) {
+    .race-screen.weekend-race { grid-template: "header" "lap" "position" "telemetry" "decisions" "map" "radio" "last" / minmax(0,1fr); }
+    .race-screen.weekend-race:has(> .engineer-guide) { grid-template: "header" "lap" "position" "telemetry" "decisions" "guide" "map" "radio" "last" / minmax(0,1fr); }
+}

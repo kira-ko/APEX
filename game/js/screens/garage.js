@@ -1,3 +1,5 @@
+import { audio } from "../core/audio.js";
+import { asset, artwork, teamArt, teamShell, bindTeamTools } from "./teamShell.js";
 import { learning } from "../core/learning.js";
 import { guideDialog } from "./guideDialog.js";
 import { isPreparationLocked } from "../systems/progression.js";
@@ -11,14 +13,17 @@ import { getCurrentTrack } from "../systems/season.js";
 function renderUpgrade(component, label) {
     const { level, maxLevel, price, reason } = getUpgrade(component);
     return `
-        <article class="garage-upgrade">
+        <article class="garage-upgrade team-card">
+            <span class="upgrade-art">${artwork(component, "upgrade-image")}</span>
             <div>
                 <strong>${t(label)} · ${t("garage.level")} ${level}/${maxLevel}</strong>
+                <span class="level-segments" aria-hidden="true">${Array.from({ length: maxLevel }, (_, index) =>
+                    `<i class="${index < level ? "filled" : ""}"></i>`).join("")}</span>
                 <p>${t("garage." + component + "Effect")}</p>
             </div>
             <button data-upgrade="${component}" ${reason ? "disabled" : ""}>
                 ${t("garage." + (reason ?? "upgrade"))}
-                ${price ? " · " + price : ""}
+                ${price ? `<span class="upgrade-price">${artwork("coin", "price-coin")}${price}</span>` : ""}
             </button>
         </article>
     `;
@@ -36,25 +41,14 @@ export function renderGarage() {
         autosave();
     }
 
-    app.innerHTML = `
-        <section class="page-screen">
-
-            <nav class="navigation">
-                <button id="hq-button">${t("season.hq")}</button>
-                <button class="active">${t("season.garage")}</button>
-                <button id="season-button">${t("season.season")}</button>
-            </nav>
-
-            <p class="eyebrow">${t("garage.title")}</p>
-            <h1>${t("season.garage")}</h1>
-            <button id="garage-guide">${t("guide.garageHelp")}</button>
-            <h2 id="garage-development">${t("season.budget")}: ${gameState.team.budget}</h2>
-            ${renderUpgrade("engine", "garage.engine")}
-            ${renderUpgrade("aerodynamics", "setup.aero")}
-            ${renderUpgrade("suspension", "setup.suspension")}
-            ${gameState.setupSession && track
-                ? `<p class="muted">${t("garage.refresh")}</p>` : ""}
-
+    app.innerHTML = teamShell("garage", `
+        <div class="garage-display">
+            <div class="team-scene garage-scene" aria-hidden="true">
+                <img class="scene-environment" src="${asset("environments/garage.webp")}" alt="">
+                <img class="scene-subject" src="${teamArt("car")}" alt="">
+            </div>
+            <section class="team-card garage-current">
+                <p class="eyebrow">${t("season.garage")}</p>
             <h2 id="garage-configuration">${t("garage.configuration")}</h2>
 
             <p>${t("setup.power")}: ${Math.round(gameState.car.configuration.p * 100)}%</p>
@@ -68,8 +62,20 @@ export function renderGarage() {
                 ${t("setup.title")} · ${track.name} →
             </button>` : ""}
 
+            </section>
+        </div>
+        <section class="garage-development">
+            <h2 id="garage-development">${t("ui.development")}</h2>
+            <button id="garage-guide">${t("guide.garageHelp")}</button>
+            <div class="upgrade-grid">
+                ${renderUpgrade("engine", "garage.engine")}
+                ${renderUpgrade("aerodynamics", "setup.aero")}
+                ${renderUpgrade("suspension", "setup.suspension")}
+            </div>
+            ${gameState.setupSession && track ? `<p class="muted">${t("garage.refresh")}</p>` : ""}
         </section>
-    `;
+    `);
+    bindTeamTools(app, renderGarage);
 
     function introduce() {
         if (app.querySelector(".guide-dialog")) return;
@@ -94,6 +100,7 @@ export function renderGarage() {
     for (const button of app.querySelectorAll("[data-upgrade]")) {
         button.addEventListener("click", () => {
             if (buyUpgrade(button.dataset.upgrade)) {
+                audio.play("upgrade");
                 autosave();
                 renderGarage();
             }

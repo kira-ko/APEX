@@ -1,4 +1,8 @@
+import { teamIcon } from "./teamIcon.js";
+import { engineerPortrait } from "./teamShell.js";
 import { t } from "../core/i18n.js";
+import { audio } from "../core/audio.js";
+import { gameState } from "../core/state.js";
 
 function formatMessage({ id, detail, values }) {
     const explanation = t("engineer." + id);
@@ -21,9 +25,15 @@ export function renderEngineer(host, engineer) {
         host.before(line);
     }
     if (message) {
+        const fresh = host.isConnected && !engineer.reviewing() && engineer.shown(message);
+        const color = /^#[0-9a-f]{6}$/i.test(gameState.team.color) ? gameState.team.color : "#F47C35";
+        host.style.setProperty("--team-color", color);
+        host.classList.toggle("radio-new", !!fresh);
         const heading = document.createElement("strong");
-        heading.className = "eyebrow";
-        heading.textContent = t(engineer.reviewing() ? "engineer.history" : "engineer.title");
+        heading.className = "eyebrow engineer-radio";
+        heading.textContent = t(engineer.reviewing() ? "engineer.history" : "radio.title");
+        heading.insertAdjacentHTML("afterbegin", engineerPortrait());
+        heading.insertAdjacentHTML("beforeend", teamIcon("signal") + '<span class="radio-wave" aria-hidden="true"><i></i><i></i><i></i><i></i></span>');
         const text = document.createElement("p");
         text.setAttribute("role", "status");
         text.textContent = formatMessage(message);
@@ -31,11 +41,13 @@ export function renderEngineer(host, engineer) {
         close.type = "button";
         close.textContent = t("engineer.close");
         close.onclick = () => {
+            if (!engineer.reviewing()) audio.closeRadio(engineer);
             engineer.dismiss();
             renderEngineer(host, engineer);
         };
         host.append(heading, text, close);
-        if (host.isConnected) engineer.shown(message);
+        if (fresh) audio.openRadio(engineer, host);
+        else audio.bindRadio(engineer, host);
     }
 
     const history = engineer.history();

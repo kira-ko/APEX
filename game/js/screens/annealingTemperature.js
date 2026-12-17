@@ -1,4 +1,5 @@
 import { t, getLanguage } from "../core/i18n.js";
+import { audio } from "../core/audio.js";
 import { learning } from "../core/learning.js";
 import { createTutorialExperiment, temperatureExperiment } from "../systems/annealingTutorial.js";
 import { runSetupAction, SETUP_ACTIONS, SETUP_SETTINGS, canRunSetupAction } from "../systems/setup.js";
@@ -37,6 +38,7 @@ export function renderTemperatureLab(host) {
         form.onchange = () => result.replaceChildren();
         form.onsubmit = event => {
             event.preventDefault();
+            audio.play("experiment");
             const fields = form.elements;
             const correct = practice
                 ? fields.odds.value === "warm" && fields.current.value === "changes" && fields.best.value === "keeps"
@@ -46,6 +48,7 @@ export function renderTemperatureLab(host) {
                 <div class="pre-race-grid">${[cold,warm].map(branch => `<section class="thermal-branch">
                     <h3>T = ${number(branch.temperature)}</h3>
                     <p>${t("setup.probability")} · ${number(branch.probability * 100)}% · ${t(branch.accepted ? "setup.accepted" : "setup.rejected")}</p>
+                    <progress value="${branch.probability}" max="1" aria-label="${t("setup.probability")}"></progress>
                     <p>${t("setup.current")} · ${config(branch.currentConfiguration)} · ${seconds(branch.currentTime)}</p>
                     <p>${t("setup.best")} · ${config(branch.bestConfiguration)} · ${seconds(branch.bestTime)}</p>
                 </section>`).join("")}</div><p>${tr("probabilityMeaning")}</p>

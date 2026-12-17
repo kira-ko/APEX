@@ -1,3 +1,5 @@
+import { RACE_SETTINGS } from "../data/settings.js";
+import { raceColor } from "./raceColors.js";
 import {
     getCarsAtTime
 } from "../systems/timeline.js";
@@ -142,7 +144,7 @@ function drawTrackPath(context) {
     context.closePath();
 }
 
-export function drawTrack(canvas, cars) {
+export function drawTrack(canvas, cars, playerColor) {
     const context = canvas.getContext("2d");
 
     context.clearRect(
@@ -203,7 +205,8 @@ export function drawTrack(canvas, cars) {
     cars.forEach(function (car, index) {
         drawCar(context, {
             ...car,
-            laneOffset: laneOffsets[index] || 0
+            color: playerColor ? raceColor(car.id, playerColor) : car.color,
+            laneOffset: car.pit ? 31 : laneOffsets[index] || 0
         });
     });
 
@@ -252,38 +255,33 @@ function drawCar(context, car) {
     const y = position.y
         + Math.cos(angle) * laneOffset;
 
-    context.beginPath();
-
-    context.arc(
-        x,
-        y,
-        car.isPlayer ? 7 : 5,
-        0,
-        Math.PI * 2
-    );
-
+    context.save();
+    context.translate(x, y);
+    context.rotate(angle);
+    const length = car.isPlayer ? 13 : 10;
     context.fillStyle = car.color;
+    context.strokeStyle = car.isPlayer ? "#F4F4F0" : "#141517";
+    context.lineWidth = car.isPlayer ? 2 : 1.5;
+    context.beginPath();
+    context.moveTo(length, 0);
+    context.lineTo(length - 5, -4);
+    context.lineTo(-length, -6);
+    context.lineTo(-length, 6);
+    context.lineTo(length - 5, 4);
+    context.closePath();
     context.fill();
-
-    context.lineWidth = 2;
-    context.strokeStyle = "#111111";
     context.stroke();
-
     if (car.isPlayer) {
-        context.beginPath();
-
-        context.arc(
-            x,
-            y,
-            11,
-            0,
-            Math.PI * 2
-        );
-
-        context.lineWidth = 1.5;
-        context.strokeStyle = car.color;
-        context.stroke();
+        context.fillStyle = "#141517";
+        context.fillRect(-6, -2, 6, 4);
     }
+    context.restore();
+}
+
+let playbackRate = 1;
+export const getRacePlaybackRate = () => playbackRate;
+export function setRacePlaybackRate(rate) {
+    if (rate === 1 || rate === 2) playbackRate = rate;
 }
 
 let animationFrameId = null;
@@ -316,11 +314,18 @@ export function animateRaceLap(
 
     const duration = 4000;
 
-    const startTimestamp = performance.now();
+    let previousTimestamp = performance.now();
+    let elapsed = 0;
+    const pending = race.pendingResult;
+    const pitTime = pending.action.pitStop ? RACE_SETTINGS.pitStopTime : 0;
 
     function animate(timestamp) {
-        const elapsed =
-            timestamp - startTimestamp;
+        if (!canvas.isConnected || race.pendingResult !== pending) {
+            animationFrameId = null;
+            return;
+        }
+        elapsed += Math.max(0, timestamp - previousTimestamp) * playbackRate;
+        previousTimestamp = timestamp;
 
         const animationProgress = Math.min(
             1,
@@ -338,7 +343,15 @@ export function animateRaceLap(
             currentRaceTime
         );
 
-        drawTrack(canvas, cars);
+        const localTime = currentRaceTime - startRaceTime;
+        const inPit = pitTime > 0 && localTime < pitTime;
+        canvas.parentElement.classList.toggle("pit-active", inPit);
+        if (pitTime) {
+            cars[0].pit = inPit;
+            const drivingTime = pending.result.lapTime - pitTime;
+            cars[0].progress = race.lap - 1 + Math.max(0, localTime - pitTime) / drivingTime;
+        }
+        drawTrack(canvas, cars, team.color);
 
         if (animationProgress < 1) {
             animationFrameId =

@@ -1,3 +1,6 @@
+import { raceColor } from "../game/js/rendering/raceColors.js";
+import { TEAM_COLORS } from "../game/js/data/teamIdentity.js";
+import { OPPONENT_TEAMS } from "../game/js/data/teams.js";
 import {
     createRace,
     selectDrivingMode,
@@ -334,6 +337,14 @@ test("R12 — Actions locked during animation", function () {
     );
 });
 
+test("Every player livery has distinct and stable visual rival colors", () => {
+    for (const player of [...Object.values(TEAM_COLORS), "#d7ff3f"]) {
+        const ids = ["player", ...OPPONENT_TEAMS.map(team => team.id)];
+        const colors = ids.map(id => raceColor(id, player).toLowerCase());
+        assert(new Set(colors).size === ids.length && colors[0] === player.toLowerCase(), "Color collision");
+        assert(ids.toReversed().map(id => raceColor(id, player).toLowerCase()).reverse().join() === colors.join(), "Unstable race colors");
+    }
+});
 summary.textContent =
     `RESULT / ${passed} passed, ${failed} failed`;
 

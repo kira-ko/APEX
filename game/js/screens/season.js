@@ -1,9 +1,12 @@
+import { circuitArt } from "./raceArt.js";
+import { drawTrack } from "../rendering/track.js";
+import { teamShell, bindTeamTools, escapeMarkup } from "./teamShell.js";
 import { bindGarageAccess } from "./garageAccess.js";
-import { shouldIntroduceSeason, isPreparationLocked } from "../systems/progression.js";
+import { shouldIntroduceSeason } from "../systems/progression.js";
 import { guideDialog } from "./guideDialog.js";
 import { autosave } from "./saveNotice.js";
 import { gameState } from "../core/state.js";
-import { t } from "../core/i18n.js";
+import { t, getLanguage } from "../core/i18n.js";
 import { getSeasonCalendar } from "../systems/season.js";
 import { getSeasonSummary } from "../systems/championship.js";
 import { renderSeasonResults } from "./seasonResults.js";
@@ -20,10 +23,17 @@ function renderRound({ round, track, status, result }) {
     }
 
     return `
-        <article>
+        <article class="team-card season-round-card" data-round="${round}" data-status="${status}">
+            <img class="round-cover" src="${circuitArt(track)}" alt="">
             <h2>${t("season.round")} ${round} · ${track.name}</h2>
             <p>${t("season." + status)} ${outcome ? "· " + outcome : ""}</p>
             ${renderAwards(result)}
+            <details><summary>${t("preRace.track")}</summary>
+                <canvas width="640" height="420" role="img" aria-label="${t("ui.schematic")}"></canvas>
+                <dl><div><dt>${t("season.laps")}</dt><dd>${track.laps}</dd></div>
+                <div><dt>${t("preRace.speed")}</dt><dd>${Math.round(track.highSpeedRatio * 100)}%</dd></div>
+                <div><dt>${t("preRace.wear")}</dt><dd>×${track.tyreWearFactor.toLocaleString(getLanguage())}</dd></div></dl>
+            </details>
         </article>
     `;
 }
@@ -43,7 +53,7 @@ function renderChampionship({ standings, results }) {
                     ${standings.map(row => `
                         <tr class="${row.id === "player" ? "player-row" : ""}">
                             <td>${results.length ? row.rank : "—"}</td>
-                            <th scope="row">${row.name}</th>
+                            <th scope="row">${escapeMarkup(row.name)}</th>
                             <td>${row.finishes[0]}</td>
                             <td><strong>${row.points}</strong></td>
                         </tr>
@@ -63,15 +73,7 @@ export function renderSeason() {
     const calendar = getSeasonCalendar();
     const summary = getSeasonSummary(gameState);
 
-    app.innerHTML = `
-        <section class="page-screen">
-
-            <nav class="navigation">
-                <button id="hq-button">${t("season.hq")}</button>
-                <button id="garage-button" ${isPreparationLocked(gameState) ? 'data-locked="true"' : ""}>${t("season.garage")}</button>
-                <button class="active">${t("season.season")}</button>
-            </nav>
-
+    app.innerHTML = teamShell("season", `
             ${summary ? renderSeasonResults(summary, calendar, renderChampionship(gameState.season)) : `
                 <p class="eyebrow">${t("season.title")}</p>
                 <h1>${t("season.season")} 01</h1>
@@ -81,10 +83,10 @@ export function renderSeason() {
                 <div id="season-calendar">${calendar.map(renderRound).join("")}</div>
             `}
 
-        </section>
-    `;
-
-    const screen = app.querySelector(".page-screen");
+    `, { menuId: "team-main-menu" });
+    bindTeamTools(app, renderSeason, "team-main-menu");
+    const screen = app.querySelector(".team-content");
+    for (const canvas of screen.querySelectorAll("canvas")) drawTrack(canvas, []);
     for (const result of gameState.season.results.filter(row => row.strategyHistory)) {
         const archive = document.createElement("details");
         archive.innerHTML = `<summary>${t("race.debrief")} · ${t("season.round")} ${result.round}</summary><div></div>`;
@@ -96,7 +98,7 @@ export function renderSeason() {
             host.innerHTML = renderAwards(result) + renderRaceAnalysis(race);
             bindRaceAnalysis(host, race);
         };
-        screen.append(archive);
+        (screen.querySelector(`[data-round="${result.round}"]`) ?? screen).append(archive);
     }
 
     if (summary) {

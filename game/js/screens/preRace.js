@@ -1,3 +1,5 @@
+import { raceBackdrop } from "./raceArt.js";
+import { audio } from "../core/audio.js";
 import { gameState } from "../core/state.js";
 import { autosave } from "./saveNotice.js";
 import { t } from "../core/i18n.js";
@@ -36,7 +38,7 @@ export function renderPreRace() {
     const app = document.getElementById("app");
 
     app.innerHTML = `
-        <section class="page-screen pre-race">
+        <section class="page-screen pre-race weekend-briefing" ${raceBackdrop(track)}>
             <p class="eyebrow">${t("preRace.briefing")} · ${t("season.round")} ${round}</p>
             <h1>${track.name}</h1>
             <div class="pre-race-grid">
@@ -66,6 +68,7 @@ export function renderPreRace() {
                 ])}
             </div>
             ${round === 1 ? `<p><strong>${t("engineer.title")}</strong> · ${t("gp.intro")}</p><details><summary>${t("gp.basics")}</summary><p>${t("gp.help")}</p></details>` : ""}
+            <p>${t("race.officialGoal")}</p>
             <p>${t("preRace.notice")}</p>
             <button id="confirm-start" class="primary-button">${t("preRace.confirm")} →</button>
             <button id="back-hq">${t("season.return")}</button>
@@ -75,6 +78,7 @@ export function renderPreRace() {
     document.getElementById("back-hq").addEventListener("click", () => navigateTo("hq"));
     document.getElementById("confirm-start").addEventListener("click", () => {
         if (getCurrentScreen() === "preRace" && startSeasonRace(round)) {
+            audio.play("start");
             autosave();
             navigateTo("race");
         }

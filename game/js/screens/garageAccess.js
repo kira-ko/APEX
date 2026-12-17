@@ -18,7 +18,7 @@ export function bindGarageAccess(app) {
             }
             highlight?.classList.add("guide-highlight");
         }
-        guideDialog(app, [["garageTooEarly", "#garage-button"]], { onFinish: restore, onSkip: restore });
-        app.lastElementChild.classList.add("garage-access-dialog");
+        guideDialog(app, [["garageTooEarly", "#garage-button"]], { onFinish: restore, onSkip: restore })
+            .classList.add("garage-access-dialog");
     };
 }

@@ -1,3 +1,5 @@
+import { asset, escapeMarkup, teamArt } from "./teamShell.js";
+import { TEAM_COLORS, TEAM_NAME_LIMIT, validTeamName } from "../data/teamIdentity.js";
 import { navigateTo } from "../core/router.js";
 import { gameState } from "../core/state.js";
 import { saves } from "../core/save.js";
@@ -23,7 +25,12 @@ export function renderMenu() {
 
     app.innerHTML = `
 
-        <section class="start-screen">
+        <section class="management-menu">
+          <div class="management-art" aria-hidden="true">
+            <img class="scene-environment" src="${asset("environments/garage.webp")}" alt="">
+            <img class="menu-car" src="${teamArt("car")}" alt="">
+          </div>
+          <div class="management-panel">
 
             <div class="language-switch">
 
@@ -49,7 +56,7 @@ export function renderMenu() {
                 ${t("menu.subtitle")}
             </p>
 
-            <h1>APEX</h1>
+            <h1 class="apex-mark">APEX<span>.</span></h1>
 
             <button id="start-button" class="primary-button">
 
@@ -59,9 +66,10 @@ export function renderMenu() {
 
             <button id="training-button">${t("training.menu")}</button>
             ${saves.active ? `
-                <p>${t("season.round")} ${gameState.season.currentRound} ·
+                <div class="saved-team"><strong>${escapeMarkup(gameState.team.name)}</strong>
+                <p>${t(completed ? "season.done" : "season.round")}${completed ? "" : " " + gameState.season.currentRound} ·
                     ${t("season.points")}: ${gameState.team.points} ·
-                    ${t("season.budget")}: ${gameState.team.budget}</p>
+                    ${t("season.budget")}: ${gameState.team.budget}</p></div>
                 <button id="new-season">${t("save.new")}</button>
             ` : ""}
             ${saves.issue ? "" : `<p class="muted">${t("save.auto")}</p>`}
@@ -71,6 +79,7 @@ export function renderMenu() {
 
             </p>
 
+          </div>
         </section>
 
     `;
@@ -97,12 +106,44 @@ export function startNew() {
     const overwrite = saves.active || ["corrupt", "version"].includes(saves.issue);
     if (overwrite && !window.confirm(t(saves.active ? "save.confirm" : "save.replace"))) return;
     const app = document.getElementById("app");
-    app.innerHTML = `<section class="start-screen"><h1>${t("save.new")}</h1>
-        <button id="guided">${t("guide.guided")}</button><button id="direct">${t("guide.direct")}</button>
-        <button id="back">${t("season.menu")}</button></section>`;
+    app.innerHTML = `<section class="management-menu team-create">
+        <div class="management-art" aria-label="${t("ui.teamPreview")}">
+            <img class="scene-environment" src="${asset("environments/garage.webp")}" alt="">
+            <img class="menu-car" id="preview-car" src="${teamArt("car", TEAM_COLORS.orange)}" alt="">
+            <img class="menu-driver" id="preview-driver" src="${teamArt("driver", TEAM_COLORS.orange)}" alt="">
+        </div>
+        <div class="management-panel">
+            <p class="eyebrow">APEX</p><h1>${t("ui.createTeam")}</h1>
+            <form id="create-team">
+                <label for="team-name">${t("ui.teamName")}</label>
+                <input id="team-name" name="name" maxlength="${TEAM_NAME_LIMIT}" value="APEX Racing" required autocomplete="off">
+                <fieldset class="team-palette"><legend>${t("ui.teamColor")}</legend>
+                    ${Object.entries(TEAM_COLORS).map(([key,color], i) => `<label style="--swatch:${color}">
+                        <input type="radio" name="color" value="${color}" ${i === 0 ? "checked" : ""}>
+                        <span class="team-swatch" aria-hidden="true"></span><span>${t("ui.color." + key)}</span>
+                    </label>`).join("")}
+                </fieldset>
+                <p id="team-form-error" role="status"></p>
+                <button id="guided" class="primary-button" value="guided">${t("guide.guided")}</button>
+                <button id="direct" value="direct">${t("guide.direct")}</button>
+            </form>
+            <button type="button" id="back">${t("season.menu")}</button>
+        </div></section>`;
+    const form = app.querySelector("form");
+    form.onchange = event => {
+        if (event.target.name !== "color") return;
+        app.querySelector("#preview-car").src = teamArt("car", form.elements.color.value);
+        app.querySelector("#preview-driver").src = teamArt("driver", form.elements.color.value);
+    };
     app.querySelector("#back").onclick = renderMenu;
     function begin(guided) {
-        if (!saves.newSeason(true)) return showSaveNotice();
+        const name = form.elements.name.value.trim();
+        if (!validTeamName(name)) {
+            app.querySelector("#team-form-error").textContent = t("ui.invalidName");
+            form.elements.name.focus();
+            return;
+        }
+        if (!saves.newSeason(true, { name, color: form.elements.color.value })) return showSaveNotice();
         if (!guided) {
             learning.skip(TRAINING_SCENARIO);
             gameState.tutorial.skipSeasonGuide = true;
@@ -110,6 +151,8 @@ export function startNew() {
         }
         navigateTo(guided ? "guidedHQ" : "hq");
     }
-    app.querySelector("#guided").onclick = () => begin(true);
-    app.querySelector("#direct").onclick = () => begin(false);
+    form.onsubmit = event => {
+        event.preventDefault();
+        begin(event.submitter?.value !== "direct");
+    };
 }

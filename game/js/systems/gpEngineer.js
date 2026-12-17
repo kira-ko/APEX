@@ -1,4 +1,5 @@
 import { RACE_SETTINGS } from "../data/settings.js";
+import { isRestoredRace } from "../core/save.js";
 import { createEngineer } from "./engineer.js";
 import { analyzeDecision } from "./raceAnalysis.js";
 import { getAvailableActions, RACE_STATUS } from "./race.js";
@@ -43,6 +44,15 @@ export function gpEngineer(race) {
         hasSeen: (_, id) => seen.has(id),
         markSeen: (_, id) => { seen.add(id); return true; }
     });
+    if (isRestoredRace(race)) {
+        const shown = radio.shown;
+        let first = true;
+        radio.shown = message => {
+            const result = shown(message);
+            if (first) { first = false; return false; }
+            return result;
+        };
+    }
     radios.set(race, radio);
     return radio;
 }

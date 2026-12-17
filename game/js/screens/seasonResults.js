@@ -1,3 +1,5 @@
+import { circuitArt, raceBackdrop } from "./raceArt.js";
+import { escapeMarkup } from "./teamShell.js";
 import { gameState } from "../core/state.js";
 import { t } from "../core/i18n.js";
 import { renderAwards } from "./awards.js";
@@ -6,13 +8,14 @@ function metric(key, value) {
     return `<div><dt>${t(key)}</dt><dd>${value}</dd></div>`;
 }
 
-function roundResult({ track, result }) {
+function roundResult({ round, track, result }) {
     const place = result.position === null ? t("season.dnf") : "P" + result.position;
     return `
-        <article>
+        <article class="team-card season-round-card" data-round="${round}" data-status="COMPLETED">
+            <img class="round-cover" src="${circuitArt(track)}" alt="">
             <strong>${track.name} · ${place}</strong>
             <p>${t("results.laps")}: ${result.completedLaps}/${track.laps}
-                · ${result.totalTime.toFixed(2)} ${t("preRace.seconds")}</p>
+                ${result.status === "DNF" ? "" : `· ${result.totalTime.toFixed(2)} ${t("preRace.seconds")}`}</p>
             ${renderAwards(result)}
         </article>
     `;
@@ -25,12 +28,12 @@ export function renderSeasonResults(summary, calendar, table) {
     const title = rank === 1 ? (tied ? "results.shared" : "results.won") : "results.title";
 
     return `
-        <section class="season-results">
-            <p class="eyebrow">${t("season.done")} · ${team.name}</p>
+        <section class="season-results weekend-result" ${raceBackdrop()}>
+            <p class="eyebrow">${t("season.done")} · ${escapeMarkup(team.name)}</p>
             <h1>${t(title)}</h1>
             <p id="championship-radio"><strong>${t("engineer.title")}</strong> · ${t("results.radio." + reaction)}</p>
             <p>${t(champions.length > 1 ? "results.winners" : "results.winner")}:
-                <strong>${champions.join(" · ")}</strong></p>
+                <strong>${champions.map(escapeMarkup).join(" · ")}</strong></p>
             <dl class="season-metrics">
                 ${metric(tied ? "results.tied" : "season.rank", "P" + rank)}
                 ${metric("season.points", points)}

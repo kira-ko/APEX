@@ -20,8 +20,17 @@ function lap() {
     click("#continue-button");
     if (frame) {
         assert(find("#exit-race").disabled, "Exit during animation");
-        const callback = frame;
+        let callback = frame;
         frame = null;
+        if (find("#pit-button.selected")) {
+            click('[data-race-speed="1"]');
+            callback(performance.now() + 100);
+            assert(find(".track-container.pit-active") && frame, "Real pit stop animation");
+            click('[data-race-speed="2"]');
+            assert(find('[data-race-speed="2"]').getAttribute("aria-pressed") === "true", "Live speed toggle");
+            callback = frame;
+            frame = null;
+        }
         callback(performance.now() + 5000);
     }
 }
@@ -56,9 +65,23 @@ try {
         }
     }
 
-    start(true);
+    click('[data-setting="musicEnabled"]');
+    click('[data-setting="effectsEnabled"]');
+    const audioSettings = data.get("apex.audio");
+    assert(audioSettings && !JSON.parse(audioSettings).musicEnabled && !JSON.parse(audioSettings).effectsEnabled, "Independent audio settings");
+    click("#start-button");
+    const identity = find("#create-team");
+    identity.elements.name.value = "Apex <Blue>";
+    click('[name="color"][value="#639FE8"]');
+    assert(find("#preview-car").src.includes("car-base-blue.webp") &&
+        find("#preview-driver").src.includes("driver-neutral-blue.webp"), "Team previews");
+    click("#guided");
+    assert(data.get("apex.audio") === audioSettings, "New season changed audio settings");
+    assert(gameState.team.name === "Apex <Blue>" && gameState.team.color === "#639FE8", "New identity");
+    assert(find(".team-identity strong").textContent === "Apex <Blue>" && find(".scene-subject").src.includes("blue.webp"), "Escaped team label and livery");
     click("#testing");
     click("#start-testing");
+    assert(document.querySelector(".audio-standalone"), "Audio controls during race");
     click("#strategy-button");
     click('[name="prediction"][value="B"]');
     click("#check-prediction");
@@ -74,8 +97,11 @@ try {
     assert(find("#season-button.guide-highlight"), "Season invitation restored");
     click("#season-button");
     assert(find("#season-calendar.guide-highlight"), "Calendar introduction");
+    assert(find('[data-status="CURRENT"]') && find('[data-status="UPCOMING"] canvas'), "Current and future cards");
     reload();
     assert(find("#season-button.guide-highlight"), "Pending season invitation after reload");
+    assert(gameState.team.name === "Apex <Blue>" && gameState.team.color === "#639FE8", "Identity reload");
+    assert(find(".team-identity img").src.includes("driver-portrait-blue.webp"), "Persisted helmet portrait");
     click("#season-button");
     click("[data-next]");
     assert(find(".championship.guide-highlight"), "Championship points");

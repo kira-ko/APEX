@@ -1,3 +1,5 @@
+@import url("./team.css");
+
 #save-notice {
     position: sticky;
     top: 0;
@@ -775,3 +777,94 @@ button:disabled {
 .guide-highlight { outline: 3px solid #ffc760; outline-offset: 2px; }
 body:has(dialog.comparison[open]) .engineer-forecast,
 body:has(dialog.comparison[open]) .guide-dialog { visibility: hidden; }
+
+/* Learning Experience */
+.strategy-lab {
+    width: min(1050px, calc(100vw - 24px));
+    max-width: 1050px;
+    max-height: min(90dvh, 1050px);
+    padding: clamp(14px, 2.5vw, 32px);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--bg);
+    box-shadow: 0 20px 70px #000a;
+}
+.strategy-lab .strategy-header {
+    position: sticky; top: calc(-1 * clamp(14px, 2.5vw, 32px)); z-index: 2;
+    padding: .6rem; margin: -.6rem -.6rem .8rem;
+    background: var(--bg); border-bottom: 1px solid var(--border);
+}
+.strategy-lab button, .learning-setup button, #training-experiments button {
+    border-radius: var(--radius); min-height: 42px; letter-spacing: normal;
+}
+.strategy-lab details, .learning-setup details, #training-experiments details {
+    border: 1px solid var(--border); border-radius: var(--radius); padding: .8rem;
+    background: var(--surface);
+}
+.strategy-lab summary, .learning-setup summary, #training-experiments summary { cursor: pointer; }
+.lab-state { padding: .65rem .85rem; border-radius: var(--radius); background: var(--surface-raised); }
+.comparison fieldset { border-radius: var(--radius); border-color: var(--border); }
+.lab-pair { grid-template-columns: repeat(2, minmax(0,1fr)); }
+.lab-pair [data-branch] { display: flex; flex-wrap: wrap; align-content: start; gap: .35rem; }
+.lab-pair .strategy-pit { flex-basis: 100%; }
+.lab-prediction label { border: 1px solid var(--border); border-radius: var(--radius); margin: .2rem; padding: .5rem; }
+.lab-prediction label:has(input:checked) { border-color: var(--brand-accent); background: var(--surface-raised); }
+#lab-feedback > strong { display: block; font-size: clamp(1.2rem, 2vw, 1.65rem); }
+#lab-feedback { scroll-margin-top: 85px; }
+.lab-resources { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; border: 0 !important; }
+.lab-resources label { display: block; min-width: 0; }
+.lab-resources progress { display: block; width: 100%; accent-color: var(--info); }
+.lab-result-pair { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: .7rem; }
+.lab-result-pair .lab-result { min-width: 0; background: var(--surface); padding: .85rem; border: 1px solid var(--border); border-radius: var(--radius); }
+.lab-result-pair .lab-result h3 { margin: 0 0 .6rem; }
+.lab-result-pair .lab-result b { white-space: normal; text-align: right; }
+.lab-explanation { margin-top: .8rem; padding: .8rem; background: var(--surface); border-left: 3px solid var(--info); border-radius: var(--radius); }
+.lab-engineer { display: flex; align-items: center; gap: .6rem; }
+.learning-setup.page-screen {
+    width: 100%; max-width: 1500px; min-height: 100dvh;
+    padding: clamp(1rem, 3vw, 2.5rem);
+    background: linear-gradient(180deg,#141517d9 0%,var(--bg) 42rem),var(--setup-art) center top / 100% auto no-repeat,var(--bg);
+}
+.learning-setup h1 { font-size: clamp(2rem, 5vw, 4rem); }
+.page-screen.learning-setup h1 { font-size: clamp(2rem, 5vw, 4rem); margin-block: .75rem; }
+.learning-setup .strategy-metrics > div, .learning-setup .setup-configuration,
+.learning-setup .setup-actions > div, #anneal-experiment, .thermal-branch {
+    min-width: 0; border: 1px solid var(--border); border-radius: var(--radius);
+    background: var(--surface); padding: .9rem;
+}
+.learning-setup .setup-configuration:nth-child(2) { border-color: var(--success); }
+.learning-setup progress { max-width: 100%; width: 100%; accent-color: var(--brand-accent); }
+.thermal-branch progress { accent-color: var(--info); }
+#setup-radio { display: flex; align-items: center; gap: .6rem; background: var(--surface); border-left: 3px solid var(--success); padding: .65rem; border-radius: var(--radius); }
+#anneal-experiment { margin-top: 1rem; }
+#anneal-experiment form, #thermal-prediction { display: flex; flex-wrap: wrap; align-items: end; gap: .7rem; }
+#anneal-experiment select { display: block; max-width: 100%; min-height: 42px; background: var(--surface-raised); color: var(--text); border: 1px solid var(--border); border-radius: var(--radius); }
+#training-experiments, .review-plan { min-width: 0; max-width: 100%; }
+#exercise-step, #exercise-memo { overflow-wrap: anywhere; }
+#exercise-step form { overflow-x: auto; }
+#exercise-step table { min-width: 0; width: 100%; }
+.weekend-result .standings, .weekend-result .race-analysis {
+    width: min(100%, 900px); max-width: 900px; box-sizing: border-box;
+    padding: clamp(14px, 2.5vw, 28px); margin: .5rem auto;
+    border: 1px solid var(--border); border-radius: var(--radius); overflow: visible;
+}
+.weekend-result .standings .standing-row {
+    grid-template-columns: minmax(28px,auto) 12px minmax(0,1fr) minmax(55px,auto);
+}
+.weekend-result .standings .standing-row strong { min-width: 0; overflow-wrap: anywhere; }
+.weekend-result .race-analysis > *, .weekend-result .standings > * { max-width: 100%; }
+@media (max-width: 600px) {
+    .lab-pair, .lab-result-pair { grid-template-columns: minmax(0,1fr); }
+    .strategy-lab { padding: 14px; }
+    .strategy-lab .strategy-header { top: -14px; }
+    .weekend-result .standings, .weekend-result .race-analysis { padding: 14px; }
+}
+
+.learning-setup .strategy-header { position: relative; }
+.setup-car-art { display: block; width: min(35vw,260px); height: 120px; object-fit: contain; }
+.learning-setup:has(> aside.engineer-guide) { padding-bottom: 15rem; }
+.learning-setup > aside.engineer-guide { position: fixed; inset: auto 1rem 1rem auto; width: min(24rem, calc(100vw - 2rem)); max-height: min(40dvh, 18rem); margin: 0; overflow: auto; z-index: 20; }
+@media (max-width: 760px) {
+    .learning-setup > aside.engineer-guide { inset: auto .5rem .5rem; width: auto; max-height: 36dvh; }
+}
+.learning-setup > aside.engineer-guide .engineer-portrait { width: 80px; height: 80px; object-fit: contain; }

@@ -1,3 +1,5 @@
+import { engineerPortrait } from "./teamShell.js";
+import { audio } from "../core/audio.js";
 import { createTrainingSession } from "../systems/training.js";
 import { t } from "../core/i18n.js";
 import { DRIVING_MODES, RACE_SETTINGS } from "../data/settings.js";
@@ -29,7 +31,10 @@ function branchResult(branch, target) {
     const { fuel, tyres } = branch.nextState;
     const row = (key, value) => `<div><span>${t("lab." + key)}</span><b>${value}</b></div>`;
     const lap = row("lap", seconds(branch.lapTime));
-    const resources = `<p>${t("lab.next")} · ${t("race.fuel")} ${fuel} · ${t("race.tyres")} ${tyres}%</p>`;
+    const resources = `<div class="lab-resources"><label>${t("race.fuel")} · ${fuel}
+        <progress value="${fuel}" max="100"></progress></label>
+        <label>${t("race.tyres")} · ${tyres}%
+        <progress value="${tyres}" max="100"></progress></label></div>`;
     if (!branch.finishReachable) {
         return lap + resources + `<p class="race-warning">${t("lab.blocked")}</p>`;
     }
@@ -55,7 +60,7 @@ function feedback(report, lastLap) {
         <p data-prediction="${report.prediction}">${t("lab.yourPrediction")} · ${label(report.prediction)}</p>
         <p>${t("lab.outcome")} · ${label(report.outcome)}</p>
         <p>${notes.join(" ")}</p>
-        <section class="lab-explanation"><p>${t("lab.principle")} ${t("guide.subproblem")}</p>
+        <section class="lab-explanation"><p class="lab-engineer">${engineerPortrait()}<strong>${t("engineer.title")}</strong></p><p>${t("lab.principle")} ${t("guide.subproblem")}</p>
         ${(a.lapTime - b.lapTime) * (a.fromHere - b.fromHere) < 0 ? "" : `<p>${t("guide.followup")}</p>`}
         <details><summary>${t("lab.formula")}</summary>
             <p>V(s) = minₐ [c(s, a) + V(s′)]</p><p>${t("lab.theory")}</p>
@@ -124,6 +129,7 @@ export function renderComparison(dialog, race, explorePath, historicalAction, ex
             event.preventDefault();
             const report = compareTrainingActions(race, ...actions, predict.value);
             if (!report) return;
+            audio.play("experiment");
             check.hidden = true;
             form.querySelector(".lab-prediction").disabled = true;
             form.hidden = true;
@@ -134,11 +140,15 @@ export function renderComparison(dialog, race, explorePath, historicalAction, ex
                 <button id="return-to-race">${t(historicalAction ? "review.return" : "lab.return")}</button>`;
             const explanation = panel.querySelector(".lab-explanation");
             const calculations = document.createElement("details");
-            calculations.innerHTML = `<summary>${t("lab.calculations")}</summary>` +
-                report.branches.map((branch, i) => `<section class="lab-result" data-result="${i ? "B" : "A"}">
+
+            const comparison = document.createElement("div");
+            comparison.className = "lab-result-pair";
+            comparison.innerHTML = report.branches.map((branch, i) =>
+                `<section class="lab-result" data-result="${i ? "B" : "A"}">
                     <h3>${label(i ? "B" : "A")} · ${t("mode." + branch.action.mode)}${branch.action.pitStop ? " + " + t("preRace.pit") : ""}</h3>
                     ${branchResult(branch, race.conditions.goals.targetTimeExclusive)}</section>`).join("");
-            panel.append(calculations, explanation);
+            calculations.innerHTML = `<summary>${t("lab.calculations")}</summary><p>${t("lab.round")}</p>`;
+            panel.append(comparison, explanation, calculations);
             const [a,b] = report.branches;
             if (!example && !((a.lapTime - b.lapTime) * (a.fromHere - b.fromHere) < 0)) {
                 const button = document.createElement("button");

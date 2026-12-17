@@ -99,7 +99,12 @@ export function completeSeasonRace(race, state = gameState) {
         points: player.points,
         prize: player.prize,
         funding: player.funding,
-        classification
+        classification,
+        strategyHistory: {
+            conditions: race.conditions,
+            actions: race.actionHistory.map(entry => ({ ...entry.action })),
+            failedAction: race.failedAttempt ? { ...race.failedAttempt.action } : null
+        }
     };
     const results = [...season.results, result];
     const standings = buildStandings(team.name, results);

@@ -1,3 +1,6 @@
+import { learning } from "../core/learning.js";
+import { guideDialog } from "./guideDialog.js";
+import { isPreparationLocked } from "../systems/progression.js";
 import { gameState } from "../core/state.js";
 import { autosave } from "./saveNotice.js";
 import { navigateTo } from "../core/router.js";
@@ -22,8 +25,16 @@ function renderUpgrade(component, label) {
 }
 
 export function renderGarage() {
+    if (isPreparationLocked(gameState)) return navigateTo("hq");
     const app = document.getElementById("app");
     const track = gameState.race ? null : getCurrentTrack();
+
+    const introduced = learning.hasSeen("garage", "intro");
+    const afterGP1 = gameState.season.results.length > 0;
+    if (gameState.season.currentRound === 2 && afterGP1 && !gameState.tutorial.garageVisited) {
+        gameState.tutorial.garageVisited = true;
+        autosave();
+    }
 
     app.innerHTML = `
         <section class="page-screen">
@@ -36,14 +47,15 @@ export function renderGarage() {
 
             <p class="eyebrow">${t("garage.title")}</p>
             <h1>${t("season.garage")}</h1>
-            <h2>${t("season.budget")}: ${gameState.team.budget}</h2>
+            <button id="garage-guide">${t("guide.garageHelp")}</button>
+            <h2 id="garage-development">${t("season.budget")}: ${gameState.team.budget}</h2>
             ${renderUpgrade("engine", "garage.engine")}
             ${renderUpgrade("aerodynamics", "setup.aero")}
             ${renderUpgrade("suspension", "setup.suspension")}
             ${gameState.setupSession && track
                 ? `<p class="muted">${t("garage.refresh")}</p>` : ""}
 
-            <h2>${t("garage.configuration")}</h2>
+            <h2 id="garage-configuration">${t("garage.configuration")}</h2>
 
             <p>${t("setup.power")}: ${Math.round(gameState.car.configuration.p * 100)}%</p>
             <p>${t("setup.aero")}: ${Math.round(gameState.car.configuration.a * 100)}%</p>
@@ -58,6 +70,26 @@ export function renderGarage() {
 
         </section>
     `;
+
+    function introduce() {
+        if (app.querySelector(".guide-dialog")) return;
+        learning.markSeen("garage", "intro");
+        const steps = [
+            ["garageDevelopment", "#garage-development"],
+            ["garageConfiguration", "#garage-configuration"]
+        ];
+        if (track) steps.push(["garageTrack", "#setup-button", {
+            track: track.name, speed: track.highSpeedRatio * 100,
+            suspension: track.preferredSuspension * 100
+        }]);
+        guideDialog(app, steps, track ? {
+            finishLabel: "setup.title",
+            onFinish: () => navigateTo("setup")
+        } : {});
+    }
+
+    app.querySelector("#garage-guide").onclick = introduce;
+    if (afterGP1 && track && !introduced) introduce();
 
     for (const button of app.querySelectorAll("[data-upgrade]")) {
         button.addEventListener("click", () => {

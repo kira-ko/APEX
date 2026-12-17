@@ -1,3 +1,5 @@
+import { openStrategyLab } from "./strategy.js";
+import { RACE_STATUS, getRaceStandings } from "../systems/race.js";
 import { analyzeRace } from "../systems/raceAnalysis.js";
 
 import { t } from "../core/i18n.js";
@@ -145,6 +147,11 @@ export function renderRaceAnalysis(race) {
         return "";
     }
 
+    const standings = getRaceStandings(race);
+    const player = standings.find(row => row.isPlayer);
+    const leader = standings.find(row => row.status === RACE_STATUS.FINISHED);
+    const reaction = !analysis.finished ? "dnf" : analysis.totalTimeLoss < 0.001 ? "optimal"
+        : analysis.totalTimeLoss <= 5 ? "near" : "loss";
     return `
 
         <section class="race-analysis">
@@ -152,6 +159,10 @@ export function renderRaceAnalysis(race) {
             <p class="eyebrow">${t("race.analysis")}</p>
 
             <h2>${t("race.debrief")}</h2>
+            ${race.seasonRound === 1 ? `<p>${t("gp." + reaction)} ${t("gp.next")}</p>` : ""}
+            ${analysis.finished && leader ? `<p>${t("gp.leaderGap")} · ${formatSeconds(race.totalTime - leader.totalTime)}</p>` : ""}
+            <p>${t("gp.position")} · ${analysis.finished ? "P" + player.position : t("season.dnf")}
+                · ${t("gp.bestPosition")} · ${analysis.bestPosition ? "P" + analysis.bestPosition : "—"}</p>
 
             <div class="strategy-metrics">
 
@@ -173,7 +184,7 @@ export function renderRaceAnalysis(race) {
                     </strong>
                 </div>
 
-                <div>
+                ${analysis.finished ? `<div>
                     <span class="muted">${t("review.gap")}</span>
 
                     <strong>
@@ -181,26 +192,41 @@ export function renderRaceAnalysis(race) {
                             ? "+" + formatSeconds(analysis.totalTimeLoss)
                             : "—"}
                     </strong>
-                </div>
+                </div>` : ""}
 
             </div>
 
-            <div class="strategy-section">
-
-                <p class="eyebrow">${t("race.key")}</p>
+            <details class="strategy-section"><summary>${t("race.key")}</summary>
 
                 ${renderKeyDecisions(analysis)}
-
-            </div>
+                ${analysis.failedDecision ? `<p>${t("gp.dnfLap", { lap: analysis.failedDecision.lap })} · ${t(race.dnfReason === "INSUFFICIENT_FUEL" ? "training.noFuel" : "training.noTyres")}</p>` : ""}
+                <ul>${[...analysis.decisions, ...(analysis.failedDecision ? [analysis.failedDecision] : [])].map(entry =>
+                    `<li>${t("race.lap")} ${entry.lap} · ${formatAction(entry.action)} · ${formatSeconds(entry.timeLoss)}
+                    <button data-gp-lap="${entry.lap}">${t("review.explore")}</button></li>`).join("")}</ul>
+            </details>
 
             ${renderOptimalStrategy(analysis)}
 
-            <p class="muted analysis-note">
-                ${t("race.method")}
-            </p>
+            <details><summary>${t("lab.formula")}</summary>
+                <p>δ(s,a) = c(s,a) + V(T(s,a)) − V(s)</p>
+                <p class="muted analysis-note">${t("race.method")}</p>
+            </details>
 
         </section>
 
     `;
+}
+
+export function bindRaceAnalysis(host, race) {
+    for (const button of host.querySelectorAll("[data-gp-lap]")) {
+        button.onclick = () => {
+            const lap = Number(button.dataset.gpLap);
+            const entry = race.actionHistory[lap - 1] ?? race.failedAttempt;
+            if (entry?.lap !== lap) return;
+            const { car, track } = race.conditions;
+            openStrategyLab({ ...entry.stateBefore, car, track, status: RACE_STATUS.DECISION,
+                type: race.type, totalTime: entry.elapsedBefore }, entry.action);
+        };
+    }
 }
 

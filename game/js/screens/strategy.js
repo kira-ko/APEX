@@ -44,7 +44,7 @@ export function openStrategyLab(race, historicalAction = null, onClose) {
     let experiments = [];
     let errorMessage = "";
     const training = race.type === RACE_TYPE.TRAINING;
-    const elapsed = training ? race.totalTime : 0;
+    const elapsed = training || historicalAction ? race.totalTime : 0;
 
     const dialog = document.createElement("dialog");
 
@@ -205,7 +205,8 @@ export function openStrategyLab(race, historicalAction = null, onClose) {
             ${training ? `<button id="compare-actions">${t("lab.back")}</button>` : ""}
             <p class="muted">
                 ${t("lab.sandbox")}
-                ${training ? t("lab.elapsed") + " " + formatSeconds(elapsed) : ""}
+                ${training || historicalAction ? t("lab.elapsed") + " " + formatSeconds(elapsed) : ""}
+                ${historicalAction && !training ? `<p>${t("review.original")} · ${t("mode." + historicalAction.mode)}${historicalAction.pitStop ? " + " + t("preRace.pit") : ""}</p>` : ""}
             </p>
 
             <div class="strategy-metrics">

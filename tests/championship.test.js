@@ -146,7 +146,10 @@ test("Cancel retry or reset the full season after confirmation", () => {
     assert(manager.save() && !manager.newSeason() && gameState.season.completed);
     assert(manager.newSeason(true));
     manager.load();
-    assert(serializeGame(gameState) === serializeGame(createInitialState()));
+    const expected = createInitialState();
+    expected.car.configuration = { p: 0.6, a: 0.8, h: 0.6 };
+    expected.tutorial.preparationAfterGP1 = true;
+    assert(serializeGame(gameState) === serializeGame(expected));
     assert(startSeasonRace().seasonRound === 1);
 });
 

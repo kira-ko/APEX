@@ -1,3 +1,6 @@
+import { RACE_TYPE } from "../systems/race.js";
+import { gpEngineer } from "../systems/gpEngineer.js";
+import { bindRaceAnalysis } from "./raceAnalysis.js";
 import { renderEngineer } from "./engineer.js";
 import { gameState } from "../core/state.js";
 import { autosave } from "./saveNotice.js";
@@ -207,6 +210,7 @@ export function renderRace() {
     }
 
     renderDrivingScreen(race, {
+        engineer: race.seasonRound === 1 ? gpEngineer(race) : null,
         onExit() {
             if (gameState.race !== race || !window.confirm(t("preRace.question"))) return;
             if (suspendSeasonRace(race)) {
@@ -229,6 +233,8 @@ export function renderRace() {
 // The owning screen handles persistence, classification and navigation.
 export function renderDrivingScreen(race, { engineer, onExit, onChange, onLabClose }) {
     const app = document.getElementById("app");
+
+    const training = race.type === RACE_TYPE.TRAINING;
     const isDecision =
         race.status === RACE_STATUS.DECISION;
 
@@ -237,9 +243,9 @@ export function renderDrivingScreen(race, { engineer, onExit, onChange, onLabClo
 
             <header class="race-header">
                 <p class="eyebrow">${t("race.control")}</p>
-                <span>${engineer ? t(race.track.nameKey) : race.track.name}</span>
+                <span>${training ? t(race.track.nameKey) : race.track.name}</span>
                 <button id="exit-race" ${isDecision ? "" : "disabled"}>
-                    ${t(engineer ? "training.exit" : "preRace.exit")}
+                    ${t(training ? "training.exit" : "preRace.exit")}
                 </button>
             </header>
 
@@ -302,7 +308,7 @@ export function renderDrivingScreen(race, { engineer, onExit, onChange, onLabClo
 
                 </div>
 
-                ${engineer ? '<aside id="engineer"></aside>' : renderStandings(race)}
+                ${engineer ? '<aside id="engineer"></aside>' : ""}${training ? "" : renderStandings(race)}
 
             </div>
 
@@ -331,7 +337,7 @@ export function renderDrivingScreen(race, { engineer, onExit, onChange, onLabClo
                         id="strategy-button"
                         ${!isDecision ? "disabled" : ""}
                     >
-                        ${t("race.lab")}${engineer ? " · " + t("lab.invite") : ""}
+                        ${t("race.lab")}${training ? " · " + t("lab.invite") : ""}
                     </button>
 
                     <button
@@ -426,7 +432,7 @@ function renderRaceEnd(race) {
                 / ${race.track.laps}
             </p>
 
-            <p>${t("race.time")} · ${formatTime(race.totalTime)}</p>
+            ${isFinished ? `<p>${t("race.time")} · ${formatTime(race.totalTime)}</p>` : ""}
 
             <p>${t("race.fuel")} · ${race.fuel}</p>
 
@@ -443,6 +449,7 @@ function renderRaceEnd(race) {
         </section>
     `;
 
+    bindRaceAnalysis(app, race);
     document.getElementById("hq-button")
         .addEventListener("click", function () {
             if (gameState.race !== race) return;

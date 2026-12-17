@@ -1,6 +1,6 @@
 import { RACE_SETTINGS } from "../data/settings.js";
 import { solveBellman } from "../optimization/bellman.js";
-import { RACE_STATUS } from "./race.js";
+import { getRaceStandings, RACE_STATUS } from "./race.js";
 import { evaluateStrategyAction } from "./strategy.js";
 
 // Version 1 saves rebuild conditions by replaying the GP. Older in-memory
@@ -123,6 +123,10 @@ export function analyzeRace(race) {
 
     return {
         finished,
+        bestPosition: optimal.feasible && race.opponents?.length
+            ? getRaceStandings({ ...race, status: RACE_STATUS.FINISHED,
+                lap: conditions.track.laps + 1, totalTime: optimal.minimumTime }).find(row => row.isPlayer).position
+            : null,
         feasible: optimal.feasible,
         actualTime: race.totalTime,
         optimalTime: optimal.minimumTime,

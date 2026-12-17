@@ -1,3 +1,5 @@
+import { gameState } from "../core/state.js";
+import { autosave } from "./saveNotice.js";
 import { guideDialog } from "./guideDialog.js";
 import { simulateLap } from "../optimization/model.js";
 import { seconds } from "./trainingFormat.js";
@@ -122,6 +124,7 @@ export function renderTraining(enterSeason, previous = null) {
                 <p>${t(finished ? previous?.finished && previous.time > race.totalTime ? "guide.improved" : race.totalTime < goals.targetTimeExclusive ? "guide.both" : firstFinish ? "guide.firstFinish" : "guide.finish" : "guide.dnf")}</p>
                 <button id="try-step">${t("guide.tryStep")}</button>
                 <section id="training-review"></section>
+                ${enterSeason ? `<p><strong>${t("engineer.title")}</strong> · ${t(!finished ? "guide.testingDnfNext" : race.totalTime < goals.targetTimeExclusive ? "guide.testingFastNext" : "guide.testingFinishNext")}</p>` : ""}
                 <button class="primary-button" id="leave-testing">${destination}</button>
                 <button id="repeat-testing">${t("training.repeat")}</button>
             </section>`;
@@ -144,6 +147,11 @@ export function renderTraining(enterSeason, previous = null) {
         app.querySelector("#leave-testing").onclick = () => {
             // Acknowledge the result explicitly, regardless of sporting success.
             learning.complete(scenarioId);
+            if (enterSeason && gameState.season.results.length === 0 && !gameState.race
+                && !gameState.tutorial.gp1InvitationSeen) {
+                gameState.tutorial.gp1InvitationPending = true;
+                autosave();
+            }
             leave();
         };
     }

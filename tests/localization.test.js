@@ -142,7 +142,15 @@ try {
         for (let i = 0; i < 8 && find("#continue-button"); i++) lap("ATTACK");
         assert(!find("#continue-button"), "Unexpected GP length");
         click(".analysis-details summary");
+        click(".race-analysis details:last-child summary");
         screen("race.result", "race.finalTable", "race.debrief", "race.method", "season.dnf", "mode.ATTACK");
+        const officialSave = storage.get("apex.save");
+        const officialState = JSON.stringify(gameState);
+        click(".strategy-section summary");
+        click("[data-gp-lap]");
+        assert(find("#strategy-lab").open, "Historical Strategy Lab");
+        click("#strategy-close");
+        assert(storage.get("apex.save") === officialSave && JSON.stringify(gameState) === officialState, "Archive mutated official race");
         click("#hq-button");
         if (first) click("#menu-button");
         pass(lang + " official standings and debrief");

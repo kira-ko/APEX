@@ -65,6 +65,7 @@ export function renderPreRace() {
                     ["setup.suspension", percent(configuration.h)]
                 ])}
             </div>
+            ${round === 1 ? `<p><strong>${t("engineer.title")}</strong> · ${t("gp.intro")}</p><details><summary>${t("gp.basics")}</summary><p>${t("gp.help")}</p></details>` : ""}
             <p>${t("preRace.notice")}</p>
             <button id="confirm-start" class="primary-button">${t("preRace.confirm")} →</button>
             <button id="back-hq">${t("season.return")}</button>

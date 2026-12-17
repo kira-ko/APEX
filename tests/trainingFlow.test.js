@@ -63,12 +63,12 @@ try {
         click("#menu-button");
         click("#new-season");
         click("#direct");
-        assert(find("#race-button"), "Unexpected training");
+        assert(find("#race-button") && find("#garage-button").disabled, "GP1 garage lock");
     });
     check("Suspend an official GP with selected mode and pit", () => {
         click("#race-button");
         click("#confirm-start");
-        assert(find(".standings") && !find("#engineer"), "GP layout");
+        assert(find(".standings") && find("#engineer"), "GP layout");
         click("#strategy-button");
         assert(find("#strategy-pit") && !find("#check-prediction"), "GP Strategy Lab changed");
         click("#strategy-close");

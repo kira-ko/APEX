@@ -208,7 +208,10 @@ test("Suspended season, setup resources and official save remain intact", () => 
         getItem: key => data.get(key) ?? null,
         setItem(key, value) { writes++; data.set(key, value); }
     }));
-    assert(manager.newSeason());
+    // Legacy GP1 with preparation in progress.
+    data.set(SAVE_KEY, serializeGame(gameState));
+    manager.load();
+    assert(manager.active);
     const setup = openRoundSetup();
     assert(runSetupAction(setup, "EXPLORE"));
     const official = startSeasonRace();
@@ -264,7 +267,8 @@ test("Version 1 decisions restore an official 100 / 100 start", () => {
     assert(race.initialState.lap === 1 && race.initialState.fuel === 100 && race.initialState.tyres === 100);
     assert(race.opponents.length === 5 && race.lap === 2 && race.fuel === 90);
     assert(race.status === RACE_STATUS.SUSPENDED && race.selectedAction.pitStop);
-    assert(JSON.stringify(JSON.parse(serializeGame(restored)).race) === JSON.stringify(legacy.race));
+    const { conditions, ...savedRace } = JSON.parse(serializeGame(restored)).race;
+    assert(conditions.initialState.fuel === 100 && JSON.stringify(savedRace) === JSON.stringify(legacy.race));
 });
 
 function play(...modes) {

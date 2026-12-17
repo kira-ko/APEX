@@ -1,3 +1,4 @@
+import { isPreparationLocked } from "./progression.js";
 import { gameState } from "../core/state.js";
 import { DEVELOPMENT_SETTINGS } from "../data/settings.js";
 import { getCurrentTrack } from "./season.js";
@@ -76,7 +77,7 @@ function matchesTrack(session, track) {
 function isActiveSession(session) {
     // Standalone simulations have no season round.
     if (session?.round === undefined) return !!session;
-    return session === gameState.setupSession && !gameState.race
+    return !isPreparationLocked(gameState) && session === gameState.setupSession && !gameState.race
         && session.round === gameState.season.currentRound
         && matchesTrack(session, getCurrentTrack())
         && matchesDevelopment(session);
@@ -84,7 +85,7 @@ function isActiveSession(session) {
 
 export function openRoundSetup() {
     const track = getCurrentTrack();
-    if (!track || gameState.race) return null;
+    if (!track || gameState.race || isPreparationLocked(gameState)) return null;
 
     const round = gameState.season.currentRound;
     const session = gameState.setupSession;

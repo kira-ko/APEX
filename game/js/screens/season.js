@@ -51,6 +51,9 @@ function renderChampionship({ standings, results }) {
     `;
 }
 
+import { restoreRaceArchive } from "../systems/raceArchive.js";
+import { renderRaceAnalysis, bindRaceAnalysis } from "./raceAnalysis.js";
+
 export function renderSeason() {
     const app = document.getElementById("app");
     const calendar = getSeasonCalendar();
@@ -76,6 +79,21 @@ export function renderSeason() {
 
         </section>
     `;
+
+    const screen = app.querySelector(".page-screen");
+    for (const result of gameState.season.results.filter(row => row.strategyHistory)) {
+        const archive = document.createElement("details");
+        archive.innerHTML = `<summary>${t("race.debrief")} · ${t("season.round")} ${result.round}</summary><div></div>`;
+        archive.ontoggle = () => {
+            const host = archive.lastElementChild;
+            if (!archive.open || host.childElementCount) return;
+            const race = restoreRaceArchive(result);
+            if (!race) return;
+            host.innerHTML = renderAwards(result) + renderRaceAnalysis(race);
+            bindRaceAnalysis(host, race);
+        };
+        screen.append(archive);
+    }
 
     if (summary) {
         window.scrollTo(0, 0);

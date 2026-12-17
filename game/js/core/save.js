@@ -50,6 +50,7 @@ export function serializeGame(state) {
         race: race && {
             round: race.seasonRound,
             trackId: race.track.id,
+            conditions: race.conditions,
             status: race.status === RACE_STATUS.DECISION ? RACE_STATUS.SUSPENDED : race.status,
             actions: race.actionHistory.map(entry => entry.action),
             selectedAction: race.selectedAction
@@ -61,7 +62,24 @@ function restoreRace(saved, state) {
     const track = TRACKS[saved.round - 1];
     check(Number.isInteger(saved.round) && track && track.id === saved.trackId);
     check(Array.isArray(saved.actions) && saved.actions.length <= track.laps);
-    const race = createRace(track, state.car);
+    const historical = saved.conditions;
+    if (historical) {
+        check(historical.track.id === track.id && historical.track.laps === track.laps);
+        checkConfiguration(historical.car.configuration);
+        for (const [key, settings] of Object.entries(DEVELOPMENT_SETTINGS)) {
+            const level = historical.car.development[key];
+            check(Number.isInteger(level) && level >= 1 && level <= settings.prices.length + 1);
+        }
+        check(historical.initialState.lap === 1);
+        for (const key of ["fuel", "tyres"]) {
+            const value = historical.initialState[key];
+            check(Number.isInteger(value) && value >= 0 && value <= 100);
+        }
+    }
+    const race = createRace(historical?.track ?? track, historical?.car ?? state.car, {
+        initialFuel: historical?.initialState.fuel,
+        initialTyres: historical?.initialState.tyres
+    });
     race.seasonRound = saved.round;
     race.status = RACE_STATUS.DECISION;
     for (const action of saved.actions) {
@@ -220,7 +238,10 @@ export function createSaveManager(storage) {
 
     function newSeason(confirmed = false) {
         if ((active || issue) && !confirmed) return false;
-        Object.assign(gameState, createInitialState());
+        const state = createInitialState();
+        state.car.configuration = { p: 0.6, a: 0.8, h: 0.6 };
+        state.tutorial.preparationAfterGP1 = true;
+        Object.assign(gameState, state);
         active = true;
         save();
         return true;

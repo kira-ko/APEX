@@ -1,3 +1,5 @@
+import { isPreparationLocked } from "../systems/progression.js";
+import { autosave } from "./saveNotice.js";
 import { gameState } from "../core/state.js";
 import { navigateTo } from "../core/router.js";
 import { t } from "../core/i18n.js";
@@ -11,6 +13,9 @@ export function renderHQ(guided = false) {
     const calendar = getSeasonCalendar();
     const current = calendar.find(entry => entry.status === "CURRENT");
     const race = gameState.race;
+    const tutorial = gameState.tutorial;
+    const garageNew = current?.round === 2 && !race && !tutorial.garageVisited && !tutorial.garageInvitationSeen;
+    const gp1Next = current?.round === 1 && !race && tutorial.gp1InvitationPending && !tutorial.gp1InvitationSeen;
     const suspended = race?.status === RACE_STATUS.SUSPENDED;
     const player = gameState.season.standings.find(row => row.id === "player");
 
@@ -19,10 +24,11 @@ export function renderHQ(guided = false) {
 
             <nav class="navigation">
                 <button class="active">${t("season.hq")}</button>
-                <button id="garage-button">${t("season.garage")}</button>
+                <button id="garage-button" ${isPreparationLocked(gameState) ? "disabled" : ""}>${t("season.garage")}</button>
                 <button id="season-button">${t("season.season")}</button>
             </nav>
 
+            ${isPreparationLocked(gameState) ? `<p>${t("garage.unlockAfterGP1")}</p>` : ""}
             <p class="eyebrow">${t("season.team")}</p>
 
             <h1>${gameState.team.name}</h1>
@@ -52,7 +58,22 @@ export function renderHQ(guided = false) {
     `;
 
     app.querySelector("#testing")?.addEventListener("click", () => navigateTo("preseason"));
-    if (guided) {
+    function acknowledge(key) {
+        tutorial[key] = true;
+        autosave();
+    }
+    function invite(key, selector, seen, route, finishLabel) {
+        guideDialog(app, [[key, selector]], {
+            onSkip: () => acknowledge(seen),
+            onFinish: () => { acknowledge(seen); navigateTo(route); },
+            finishLabel
+        });
+    }
+    if (garageNew) {
+        invite("garageOpen", "#garage-button", "garageInvitationSeen", "garage", "season.garage");
+    } else if (gp1Next) {
+        invite("gp1Next", "#race-button", "gp1InvitationSeen", "preRace", "preRace.briefing");
+    } else if (guided) {
         guideDialog(app, [["hqRole","h1"], ["hqPoints","#budget"], ["hqTesting","#testing"]]);
     }
     document.getElementById("garage-button")
@@ -71,6 +92,7 @@ export function renderHQ(guided = false) {
         });
 
     document.getElementById("race-button")?.addEventListener("click", function () {
+        if (gp1Next) acknowledge("gp1InvitationSeen");
         navigateTo("preRace");
     });
 

@@ -2,6 +2,13 @@
 await import('./teamLayout.test.js');
 const params=new URLSearchParams(location.search), screen=params.get('screen')||'race';
 await window.prepareTeamLayout(screen,params.get('lang')||'ru');
+if (params.get('forecast')==='1' && screen==='race') {
+  document.querySelector('.guide-dialog [data-close]')?.click();
+  document.querySelector('#strategy-button').click();
+  document.querySelector('#strategy-pit').checked=true;
+  document.querySelector('[data-strategy-mode="ATTACK"]').click();
+  document.querySelector('[data-strategy-mode="BALANCED"]').click();
+}
 if(params.get('guide')==='1' && screen==='tutorial') {
   const {guideDialog}=await import('../game/js/screens/guideDialog.js');
   guideDialog(document.querySelector('#app'),[['annealIntro','#anneal-compare']]);

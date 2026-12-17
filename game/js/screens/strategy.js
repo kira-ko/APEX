@@ -2,6 +2,7 @@ import { RACE_STATUS, RACE_TYPE } from "../systems/race.js";
 import { RACE_SETTINGS } from "../data/settings.js";
 import { getLanguage, t } from "../core/i18n.js";
 import { renderComparison } from "./strategyComparison.js";
+import { simulateLap } from "../optimization/model.js";
 
 import {
     evaluateStrategyAction
@@ -44,6 +45,7 @@ export function openStrategyLab(race, historicalAction = null, onClose) {
     let experiments = [];
     let errorMessage = "";
     const training = race.type === RACE_TYPE.TRAINING;
+    const officialForecast = !training && historicalAction === null;
     const elapsed = training || historicalAction ? race.totalTime : 0;
 
     const dialog = document.createElement("dialog");
@@ -80,6 +82,11 @@ export function openStrategyLab(race, historicalAction = null, onClose) {
         }
 
         const last = path[path.length - 1];
+
+        if (officialForecast) return `<div class="strategy-metrics"><div>
+            <span class="muted">${t("lab.selectedTime")}</span>
+            <strong>${formatSeconds(getSimulatedTime())}</strong></div></div>
+            <p class="muted">${t("lab.noOptimalForecast")}</p>`;
 
         if (!last.continuationFeasible) {
 
@@ -147,6 +154,8 @@ export function openStrategyLab(race, historicalAction = null, onClose) {
                         ${formatSeconds(entry.lapTime)}
                     </span>
 
+                    ${officialForecast ? `<span>${t("race.fuel")} ${entry.nextState.fuel} · ${t("race.tyres")} ${entry.nextState.tyres}%</span>` : ""}
+
                 </div>
             `;
 
@@ -181,6 +190,12 @@ export function openStrategyLab(race, historicalAction = null, onClose) {
             </div>
         `;
     }
+    function renderNavigation() {
+        return `<div class="strategy-navigation">
+            <button id="strategy-back" ${path.length === 0 ? "disabled" : ""}>${t("common.back")}</button>
+            <button id="strategy-reset" ${path.length === 0 ? "disabled" : ""}>${t("lab.reset")}</button>
+        </div>`;
+    }
     function render() {
 
         const state = getCurrentState();
@@ -204,7 +219,7 @@ export function openStrategyLab(race, historicalAction = null, onClose) {
 
             ${training ? `<button id="compare-actions">${t("lab.back")}</button>` : ""}
             <p class="muted">
-                ${t("lab.sandbox")}
+                ${t(officialForecast ? "lab.officialSandbox" : "lab.sandbox")}
                 ${training || historicalAction ? t("lab.elapsed") + " " + formatSeconds(elapsed) : ""}
                 ${historicalAction && !training ? `<p>${t("review.original")} · ${t("mode." + historicalAction.mode)}${historicalAction.pitStop ? " + " + t("preRace.pit") : ""}</p>` : ""}
             </p>
@@ -240,7 +255,7 @@ export function openStrategyLab(race, historicalAction = null, onClose) {
                     <input
                         type="checkbox"
                         id="strategy-pit"
-                        ${isFinished ? "disabled" : ""}
+                        ${isFinished || (officialForecast && path.length >= 2) ? "disabled" : ""}
                     >
                     ${t("preRace.pit")} (+${RACE_SETTINGS.pitStopTime} ${t("preRace.seconds")})
                 </label>
@@ -252,7 +267,7 @@ export function openStrategyLab(race, historicalAction = null, onClose) {
                             return `
                                 <button
                                     data-strategy-mode="${mode}"
-                                    ${isFinished ? "disabled" : ""}
+                                    ${isFinished || (officialForecast && path.length >= 2) ? "disabled" : ""}
                                 >
                                     ${t("mode." + mode)}
                                 </button>
@@ -260,6 +275,10 @@ export function openStrategyLab(race, historicalAction = null, onClose) {
                         }).join("")}
 
                 </div>
+
+                ${officialForecast && path.length >= 2 && !isFinished ? `<p>${t("lab.twoLapLimit")}</p>` : ""}
+
+                ${officialForecast ? renderNavigation() : ""}
 
                 ${errorMessage
                     ? `<p class="race-warning">${errorMessage}</p>`
@@ -281,23 +300,7 @@ export function openStrategyLab(race, historicalAction = null, onClose) {
 
                 ${renderPath()}
 
-                <div class="strategy-navigation">
-
-                    <button
-                        id="strategy-back"
-                        ${path.length === 0 ? "disabled" : ""}
-                    >
-                        ${t("common.back")}
-                    </button>
-
-                    <button
-                        id="strategy-reset"
-                        ${path.length === 0 ? "disabled" : ""}
-                    >
-                        ${t("lab.reset")}
-                    </button>
-
-                </div>
+                ${officialForecast ? "" : renderNavigation()}
 
             </div>
 
@@ -309,6 +312,8 @@ export function openStrategyLab(race, historicalAction = null, onClose) {
 
     function explore(mode) {
 
+        if (officialForecast && path.length >= 2) return;
+
         const state = getCurrentState();
 
         const action = {
@@ -319,7 +324,7 @@ export function openStrategyLab(race, historicalAction = null, onClose) {
                 .checked
         };
 
-        const result = evaluateStrategyAction(
+        const result = (officialForecast ? simulateLap : evaluateStrategyAction)(
             state,
             action,
             race.car,
@@ -337,7 +342,7 @@ export function openStrategyLab(race, historicalAction = null, onClose) {
 
         errorMessage = "";
 
-        path.push(result);
+        path.push(officialForecast ? { ...result, action: { ...action } } : result);
 
         experiments.unshift({
 
@@ -348,7 +353,7 @@ export function openStrategyLab(race, historicalAction = null, onClose) {
 
             }).join(" → "),
 
-            forecast:
+            forecast: officialForecast ? getSimulatedTime() :
                 elapsed + getSimulatedTime() + result.remainingTime
         });
 

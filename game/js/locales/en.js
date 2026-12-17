@@ -1,4 +1,10 @@
 export const en = {
+    "lab.officialSandbox": "Forecast your chosen actions for one or two laps. The real race stays unchanged.",
+    "lab.selectedTime": "Time for selected laps",
+    "lab.noOptimalForecast": "This result covers only your selected actions; it does not calculate the remaining strategy.",
+    "lab.twoLapLimit": "Forecast limit: two laps. Go back or start another option.",
+    "engineer.gpPlan": "Consider fuel and tyre condition over the coming laps — the decision is yours.",
+    "engineer.topic.gpPlan": "Planning the coming laps",
     "audio.unavailable": "Volume control is unavailable on this device; audio is muted.",
     "audio.musicEnabled": "Music enabled",
     "audio.effectsEnabled": "Effects enabled",

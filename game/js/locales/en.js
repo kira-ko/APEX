@@ -1,4 +1,5 @@
 export const en = {
+    "audio.unavailable": "Volume control is unavailable on this device; audio is muted.",
     "audio.musicEnabled": "Music enabled",
     "audio.effectsEnabled": "Effects enabled",
     "radio.title": "Team radio",

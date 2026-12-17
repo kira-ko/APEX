@@ -93,7 +93,7 @@ export function renderAnnealingTutorial() {
                 <p>${t(form.elements.prediction.value === actual ? "lab.correct" : "lab.wrong")}</p>
                 <p>${tr("change", { parameter: t({p:"setup.power", a:"setup.aero", h:"setup.suspension"}[axis]), direction: tr(direction), before: compact(session.car.configuration), after: compact(configuration), start: seconds(session.initialTime), finish: seconds(time), result: tr(actual) })}</p>
                 <p>${tr("effect" + axis.toUpperCase())} ${form.elements.prediction.value !== actual ? tr("unexpected") : ""}</p>
-                <p>${tr("neighbourExplanation")}</p><button id="next-local">${tr("localTitle")}</button>`;
+                <p>${tr("neighbourExplanation")}</p><button class="primary-button" id="next-local">${tr("localTitle")} →</button>`;
             observation.querySelector("button").onclick = () => start(true);
             learning.markSeen(scenario, "comparison");
         };
@@ -135,7 +135,7 @@ export function renderAnnealingTutorial() {
             event.preventDefault();
             const feedback = host.querySelector("#local-feedback");
             feedback.innerHTML = `<p>${t(event.target.elements.answer.value === "no" ? "lab.correct" : "lab.wrong")} · ${tr("localMeaning")}</p>
-                <button id="first-anneal">${tr("runOne")}</button>`;
+                <button class="primary-button" id="first-anneal">${tr("runOne")} →</button>`;
             feedback.querySelector("button").onclick = () => {
                 first = startTutorialSearch(session);
                 renderSearch();
@@ -152,7 +152,7 @@ export function renderAnnealingTutorial() {
             </div>
             <p>${tr("bestChange")} · ${difference(session.bestTime, session.initialTime)}</p>
             <p>${t("setup.iterations")} · ${session.iteration} · ${t("setup.resources")} · ${session.resources}</p>
-            <button id="continue-anneal" ${session.iteration >= 30 ? "hidden" : ""}>${tr("continue")}</button>
+            <button class="primary-button" id="continue-anneal" ${session.iteration >= 30 ? "hidden" : ""}>${tr("continue")} →</button>
             <p>${tr(session.bestTime < session.initialTime ? "escaped" : "retained")}</p>
             <details ${session.iteration === 1 ? "open" : ""}><summary>${tr("firstStep")}</summary>
                 <p>${tr("previous")} · ${compact(first.configurationBefore)} · ${seconds(first.currentTimeBefore)}</p>

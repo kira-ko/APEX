@@ -23,7 +23,7 @@
 .team-nav button > span { font-size: 1.15rem; line-height: 1; }
 .team-nav button[aria-current="page"] { background: var(--surface-raised); border-color: var(--border); color: var(--brand-accent); }
 .team-nav button[data-locked] { color: var(--text-muted); }
-.team-nav button[data-locked] > span::after { content: " · ×"; color: var(--warning); }
+.team-nav button[data-locked] { opacity: .58; }
 .team-bar {
     grid-column: 2; display: flex; align-items: center; gap: var(--space-4);
     min-width: 0; padding: var(--space-2) var(--space-4);
@@ -372,6 +372,28 @@ body:has(dialog[open]) .audio-standalone { visibility: hidden; }
     .resource-art { width: 24px; height: 24px; }
 }
 @media (max-width:740px) {
-    .race-screen.weekend-race { grid-template: "header" "lap" "position" "telemetry" "decisions" "map" "radio" "last" / minmax(0,1fr); }
-    .race-screen.weekend-race:has(> .engineer-guide) { grid-template: "header" "lap" "position" "telemetry" "decisions" "guide" "map" "radio" "last" / minmax(0,1fr); }
+    .race-screen.weekend-race, .race-screen.weekend-race:has(> .engineer-guide) { grid-template: "header" "lap" "position" "telemetry" "map" "decisions" "radio" "standings" "last" / minmax(0,1fr); }
+    .weekend-race .race-visual { display: contents; }
+    .weekend-race .track-container { grid-area: map; min-width: 0; }
+    .weekend-race .standings { grid-area: standings; }
+    .weekend-race #race-canvas { max-height: 20dvh; }
+    .weekend-race .race-heading h1 { font-size: 1.4rem; }
+    .weekend-race .race-header { display: flex; flex-wrap: wrap; align-items: center; }
+    .weekend-race .race-header > span { flex: 1 1 8rem; min-width: 0; overflow-wrap: anywhere; }
+    .audio-standalone { position: relative; inset: auto; margin: .4rem .6rem 0 auto; width: fit-content; max-width: calc(100% - 1.2rem); }
+    .audio-standalone fieldset { max-width: min(250px, 85vw); }
+    body:has(.engineer-guide) .audio-standalone { visibility: hidden; }
+    .team-content aside.guide-dialog, .weekend-race > aside.engineer-guide,
+    .learning-setup > aside.engineer-guide, aside.guide-dialog {
+        position: fixed; z-index: 20; left: .5rem; right: .5rem; top: auto;
+        bottom: max(.5rem, env(safe-area-inset-bottom)); width: auto; max-height: min(34dvh, 15rem);
+        margin: 0; overflow: auto; box-sizing: border-box;
+    }
+    .team-shell .team-content aside.guide-dialog { bottom: calc(4.5rem + env(safe-area-inset-bottom)); }
+    .team-content aside.guide-dialog.guide-top, .weekend-race > aside.engineer-guide.guide-top,
+    .learning-setup > aside.engineer-guide.guide-top, aside.guide-dialog.guide-top {
+        top: max(.5rem, env(safe-area-inset-top)); bottom: auto;
+    }
+    aside.guide-dialog .engineer-portrait { width: 42px; height: 42px; }
+    .weekend-race:has(> .engineer-guide), .team-content:has(> .engineer-guide) { padding-bottom: 12rem; }
 }

@@ -41,9 +41,10 @@ export function teamShell(active, content, { menuId = "menu-button" } = {}) {
                 <fieldset class="audio-options"><legend>${t("audio.title")}</legend>
                     <label><input id="audio-enabled" type="checkbox" ${audio.settings.enabled ? "checked" : ""}> ${t("audio.enabled")}</label>
                     <label><input id="audio-music-enabled" type="checkbox" ${audio.settings.musicEnabled ? "checked" : ""}> ${t("audio.musicEnabled")}</label>
-                    <label>${t("audio.music")} <input id="audio-music" type="range" min="0" max="1" step="0.05" value="${audio.settings.music}"></label>
+                    <label>${t("audio.music")} <input id="audio-music" type="range" min="0" max="1" step="0.005" value="${audio.settings.music}" ${audio.volumeControlAvailable ? "" : "disabled"}></label>
                     <label><input id="audio-effects-enabled" type="checkbox" ${audio.settings.effectsEnabled ? "checked" : ""}> ${t("audio.effectsEnabled")}</label>
-                    <label>${t("audio.effects")} <input id="audio-effects" type="range" min="0" max="1" step="0.05" value="${audio.settings.effects}"></label>
+                    <label>${t("audio.effects")} <input id="audio-effects" type="range" min="0" max="1" step="0.05" value="${audio.settings.effects}" ${audio.volumeControlAvailable ? "" : "disabled"}></label>
+                    <p data-audio-warning ${audio.volumeControlAvailable ? "hidden" : ""}>${t("audio.unavailable")}</p>
                 </fieldset>
                 <details><summary>${t("ui.help")}</summary><p>${t("ui.teamHelp")}</p></details>
                 <button id="${menuId}">${t("season.menu")}</button>
@@ -54,6 +55,10 @@ export function teamShell(active, content, { menuId = "menu-button" } = {}) {
 }
 
 export function bindTeamTools(app, refresh, menuId = "menu-button") {
+    document.addEventListener("apex-audio-unavailable", () => {
+        app.querySelectorAll('#audio-music, #audio-effects').forEach(input => input.disabled = true);
+        const warning = app.querySelector('[data-audio-warning]'); if (warning) warning.hidden = false;
+    }, { once: true });
     app.querySelector("#audio-enabled").onchange = event => audio.update({ enabled: event.target.checked });
     app.querySelector("#audio-music-enabled").onchange = event => audio.update({ musicEnabled: event.target.checked });
     app.querySelector("#audio-effects-enabled").onchange = event => audio.update({ effectsEnabled: event.target.checked });

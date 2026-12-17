@@ -866,5 +866,6 @@ body:has(dialog.comparison[open]) .guide-dialog { visibility: hidden; }
 .learning-setup > aside.engineer-guide { position: fixed; inset: auto 1rem 1rem auto; width: min(24rem, calc(100vw - 2rem)); max-height: min(40dvh, 18rem); margin: 0; overflow: auto; z-index: 20; }
 @media (max-width: 760px) {
     .learning-setup > aside.engineer-guide { inset: auto .5rem .5rem; width: auto; max-height: 36dvh; }
+    .learning-setup > aside.engineer-guide .engineer-portrait { width: 42px; height: 42px; }
 }
 .learning-setup > aside.engineer-guide .engineer-portrait { width: 80px; height: 80px; object-fit: contain; }

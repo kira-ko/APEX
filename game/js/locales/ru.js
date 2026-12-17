@@ -1,4 +1,5 @@
 export const ru = {
+    "audio.unavailable": "На этом устройстве управление громкостью недоступно; звук отключён.",
     "audio.musicEnabled": "Музыка включена",
     "audio.effectsEnabled": "Эффекты включены",
     "radio.title": "Радио команды",

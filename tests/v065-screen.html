@@ -1,0 +1,17 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="stylesheet" href="../game/css/base.css"><link rel="stylesheet" href="../game/css/screens.css"><main id="app"></main><output id="result"></output><script type="module">
+await import('./teamLayout.test.js');
+const params=new URLSearchParams(location.search), screen=params.get('screen')||'race';
+await window.prepareTeamLayout(screen,params.get('lang')||'ru');
+if(params.get('guide')==='1' && screen==='tutorial') {
+  const {guideDialog}=await import('../game/js/screens/guideDialog.js');
+  guideDialog(document.querySelector('#app'),[['annealIntro','#anneal-compare']]);
+}
+const race=document.querySelector('.weekend-race');
+const issues=[];
+if(document.documentElement.scrollWidth>innerWidth+1) issues.push('horizontal overflow');
+if(race) {
+  const map=race.querySelector('.track-container'), controls=race.querySelector('.race-controls');
+  if(map.getBoundingClientRect().top>controls.getBoundingClientRect().top && innerWidth<=740) issues.push('map after controls');
+}
+document.querySelector('#result').textContent=issues.length?'FAIL '+issues.join(', '):'PASS';
+</script>

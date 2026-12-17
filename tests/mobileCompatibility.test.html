@@ -1,0 +1,32 @@
+<!doctype html><meta charset="utf-8"><title>APEX mobile compatibility</title><pre id="summary">RUNNING</pre><script type="module">
+const cases=[];
+for (const [width,height] of [[360,640],[390,844],[430,932],[844,390],[1366,768],[1440,900]]) {
+    for (const lang of ['ru','en']) cases.push({width,height,lang,screen:'race'});
+}
+for (const screen of ['training-race','tutorial','setup','result','garage'])
+    for (const lang of ['ru','en']) cases.push({width:390,height:844,lang,screen,guide:screen==='tutorial'});
+const results=[];
+for (const c of cases) {
+    const f=document.createElement('iframe'); f.width=c.width;f.height=c.height;
+    f.src=`v065-screen.html?screen=${c.screen}&lang=${c.lang}&guide=${c.guide?1:0}`;
+    document.body.append(f);
+    await new Promise(resolve=>f.onload=()=>setTimeout(resolve,3000));
+    const d=f.contentDocument,w=f.contentWindow, issues=[];
+    if(d.querySelector('#result')?.textContent!=='PASS') issues.push(d.querySelector('#result')?.textContent||'no result');
+    if(d.documentElement.scrollWidth>w.innerWidth+1) issues.push('horizontal overflow');
+    for (const selector of c.screen.includes('race') ? ['#exit-race','#race-canvas','#continue-button'] : []) {
+        const el=d.querySelector(selector); if(!el){issues.push('missing '+selector);continue}
+        el.scrollIntoView({block:'center'}); const rect=el.getBoundingClientRect();
+        if(rect.left<0||rect.right>w.innerWidth+1) issues.push('clipped '+selector);
+    }
+    if(c.guide){
+        const guide=d.querySelector('.guide-dialog'), target=d.querySelector('#anneal-compare');
+        if(!guide||!target) issues.push('missing guide');
+        else { target.scrollIntoView({block:'center'}); w.dispatchEvent(new Event('scroll')); const a=guide.getBoundingClientRect(),b=target.getBoundingClientRect();
+            if(a.bottom>b.top&&a.top<b.bottom&&a.right>b.left&&a.left<b.right) issues.push('guide covers target'); }
+    }
+    results.push(`${c.width}x${c.height} ${c.lang} ${c.screen}: ${issues.length?'FAIL '+issues.join(', '):'PASS'}`);
+    f.remove();
+}
+document.querySelector('#summary').textContent=results.join('\n');
+</script>

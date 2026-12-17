@@ -10,13 +10,19 @@ export function attachAudioOptions() {
     panel.innerHTML = `<summary>${t("audio.title")}</summary><fieldset>
         <label><input data-setting="enabled" type="checkbox" ${audio.settings.enabled ? "checked" : ""}> ${t("audio.enabled")}</label>
         <label><input data-setting="musicEnabled" type="checkbox" ${audio.settings.musicEnabled ? "checked" : ""}> ${t("audio.musicEnabled")}</label>
-        <label>${t("audio.music")} <input data-setting="music" type="range" min="0" max="1" step="0.05" value="${audio.settings.music}"></label>
+        <label>${t("audio.music")} <input data-setting="music" type="range" min="0" max="1" step="0.005" value="${audio.settings.music}"></label>
         <label><input data-setting="effectsEnabled" type="checkbox" ${audio.settings.effectsEnabled ? "checked" : ""}> ${t("audio.effectsEnabled")}</label>
         <label>${t("audio.effects")} <input data-setting="effects" type="range" min="0" max="1" step="0.05" value="${audio.settings.effects}"></label>
-        </fieldset>`;
+        <p data-audio-warning hidden>${t("audio.unavailable")}</p></fieldset>`;
     panel.oninput = event => {
         const input = event.target;
         if (input.dataset.setting) audio.update({ [input.dataset.setting]: input.type === "checkbox" ? input.checked : Number(input.value) });
     };
-    document.body.append(panel);
+    app.before(panel);
+    const refresh = () => {
+        panel.querySelector("[data-audio-warning]").hidden = audio.volumeControlAvailable;
+        panel.querySelectorAll('input[type="range"]').forEach(input => input.disabled = !audio.volumeControlAvailable);
+    };
+    document.addEventListener("apex-audio-unavailable", refresh, { once: true });
+    refresh();
 }

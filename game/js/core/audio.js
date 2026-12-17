@@ -1,5 +1,5 @@
 const STORAGE_KEY = "apex.audio";
-const defaults = { enabled: true, musicEnabled: true, effectsEnabled: true, music: 0.3, effects: 0.5 };
+const defaults = { enabled: true, musicEnabled: true, effectsEnabled: true, music: 0.225, effects: 0.5 };
 const root = new URL("../../assets/audio/", import.meta.url);
 const file = path => new URL(path, root).href;
 const defaultTracks = {
@@ -23,10 +23,48 @@ const themes = { menu: "menu", hq: "hq", guidedHQ: "hq", garage: "garage", seaso
     training: "briefing", race: "race", results: "results" };
 
 export function createAudioManager({ storage = () => localStorage, tracks = defaultTracks,
-    mediaFactory = src => new Audio(src), scheduler = globalThis } = {}) {
+    mediaFactory = src => new Audio(src), scheduler = globalThis,
+    contextFactory = () => { const Context = globalThis.AudioContext || globalThis.webkitAudioContext; return Context ? new Context() : null; },
+    requiresGain = /iPad|iPhone|iPod/.test(globalThis.navigator?.userAgent ?? "") || (globalThis.navigator?.platform === "MacIntel" && globalThis.navigator?.maxTouchPoints > 1) } = {}) {
     let settings = { ...defaults }, unlocked = false, location = null, current = null, fade = null, duck = false;
     let radio = null, radioElement = null, significant = false;
     const pool = new Map(), active = new Map();
+    const channels = new WeakMap();
+    let context = null, gainUnavailable = false;
+    function unavailable() {
+        if (!requiresGain || gainUnavailable) return;
+        gainUnavailable = true;
+        globalThis.document?.dispatchEvent(new Event("apex-audio-unavailable"));
+    }
+    function connect(media) {
+        if (channels.has(media)) return channels.get(media);
+        try {
+            if (!context) throw Error("Web Audio unavailable");
+            const source = context.createMediaElementSource(media);
+            const gain = context.createGain();
+            gain.gain.value = 0;
+            source.connect(gain); gain.connect(context.destination);
+            media.volume = 1;
+            const channel = { gain, value: 0 };
+            channels.set(media, channel); return channel;
+        } catch {
+            unavailable();
+            channels.set(media, null); return null;
+        }
+    }
+    function setVolume(media, value) {
+        value = Math.max(0, Math.min(1, value));
+        const channel = connect(media);
+        if (channel) {
+            channel.value = value;
+            const param = channel.gain.gain;
+            param.cancelScheduledValues(context.currentTime);
+            param.setTargetAtTime(value, context.currentTime, 0.025);
+        } else if (gainUnavailable) { media.muted = true; }
+        else media.volume = value;
+    }
+    function getVolume(media) { return channels.get(media)?.value ?? media.volume; }
+    function resumeContext() { try { context?.resume()?.catch(() => {}); } catch {} }
     try {
         const saved = JSON.parse(storage().getItem(STORAGE_KEY));
         for (const key of ["enabled", "musicEnabled", "effectsEnabled"]) if (typeof saved?.[key] === "boolean") settings[key] = saved[key];
@@ -37,7 +75,7 @@ export function createAudioManager({ storage = () => localStorage, tracks = defa
         if (!pool.has(source)) {
             const media = mediaFactory(source);
             media.loop = true;
-            media.volume = 0;
+            setVolume(media, 0);
             media.onerror = () => { media.pause(); if (current === media) current = null; };
             pool.set(source, media);
         }
@@ -48,12 +86,12 @@ export function createAudioManager({ storage = () => localStorage, tracks = defa
     }
     function fadeTo(target) {
         if (fade) scheduler.clearInterval(fade);
-        const snapshot = [...pool.values()].map(media => [media, media.volume]);
+        const snapshot = [...pool.values()].map(media => [media, getVolume(media)]);
         let step = 0;
         fade = scheduler.setInterval(() => {
             step++;
             for (const [media, initial] of snapshot) {
-                try { media.volume = Math.max(0, Math.min(1, initial + ((media === target ? musicVolume() : 0) - initial) * step / 8)); } catch {}
+                try { setVolume(media, initial + ((media === target ? musicVolume() : 0) - initial) * step / 8); } catch {}
                 if (step === 8 && media !== target) media.pause();
             }
             if (step >= 8) { scheduler.clearInterval(fade); fade = null; }
@@ -79,12 +117,15 @@ export function createAudioManager({ storage = () => localStorage, tracks = defa
         if (!settings.enabled || !settings.effectsEnabled || settings.effects === 0) {
             for (const sound of active.values()) sound.pause();
             active.clear(); duck = false;
-        } else for (const [event, sound] of active) sound.volume = Math.min(1, settings.effects * effects[event][1]);
+        } else for (const [event, sound] of active) setVolume(sound, settings.effects * effects[event][1]);
         if (current && unlocked && settings.enabled && settings.musicEnabled) playMedia(current);
         if (unlocked) fadeTo(current);
     }
     function unlock() {
         unlocked = true;
+        if (!context) { try { context = contextFactory(); } catch {} }
+        if (!context) unavailable();
+        resumeContext();
         if (location && !current) transition(location);
         else if (current && settings.enabled && settings.musicEnabled) playMedia(current);
     }
@@ -92,7 +133,7 @@ export function createAudioManager({ storage = () => localStorage, tracks = defa
         if (!unlocked || !settings.enabled || !settings.effectsEnabled || !settings.effects || !effects[event] || active.has(event)) return false;
         try {
             const [name, volume] = effects[event], media = mediaFactory(file("sfx/" + name));
-            media.volume = Math.min(1, settings.effects * volume);
+            setVolume(media, settings.effects * volume);
             active.set(event, media);
             const isRadio = event === "radio" || event === "radioStart" || event === "radioFinish";
             if (isRadio) { duck = true; if (current) fadeTo(current); }
@@ -138,9 +179,10 @@ export function createAudioManager({ storage = () => localStorage, tracks = defa
     function silenceRadio() { radio = null; radioElement?.classList.remove("radio-active"); radioElement = null; }
     function visibility(hidden) {
         if (hidden) for (const item of pool.values()) item.pause();
-        else if (unlocked && current && settings.enabled && settings.musicEnabled) playMedia(current);
+        else if (unlocked && current && settings.enabled && settings.musicEnabled) { resumeContext(); playMedia(current); }
     }
     return { unlock, play, update, transition, openRadio, closeRadio, silenceRadio, bindRadio, uiClick, visibility,
+        get volumeControlAvailable() { return !gainUnavailable; },
         get location() { return location; }, get settings() { return { ...settings }; } };
 }
 export const audio = createAudioManager();

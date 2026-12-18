@@ -1,24 +1,29 @@
-import { OPPONENT_TEAMS } from "../data/teams.js";
+import { OPPONENT_TEAMS, OPPONENT_TRACK_PROFILES, LEGACY_V073_OPPONENTS } from "../data/teams.js";
 
 import {
-    RACE_SETTINGS,
-    DRIVING_MODES
+    RACE_SETTINGS
 } from "../data/settings.js";
 
-import { simulateLap } from "../optimization/model.js";
+import { simulateLap, calculateFuelConsumption } from "../optimization/model.js";
 
-export function createOpponents() {
+export function createOpponents(track = null, snapshots = null, legacy = false) {
+    const profile = track && OPPONENT_TRACK_PROFILES[track.id];
+    const matches = profile && Object.entries(profile.matches).every(([key, value]) => track[key] === value);
+    const profiles = matches ? (legacy ? LEGACY_V073_OPPONENTS : profile.teams) : {};
     return OPPONENT_TEAMS.map(function (team) {
+        const snapshot = snapshots?.find(item => item.id === team.id);
+        const selected = snapshot?.car ?? profiles[team.id];
         return {
             id: team.id,
             name: team.name,
             color: team.color,
 
             car: {
-                configuration: { ...team.configuration }
+                configuration: { ...(selected?.configuration ?? team.configuration) },
+                ...(selected?.development ? { development: { ...selected.development } } : {})
             },
 
-            strategy: team.strategy,
+            strategy: snapshot?.strategy ?? team.strategy,
 
             lap: 1,
 
@@ -87,11 +92,7 @@ function chooseOpponentAction(opponent, track) {
     const configuration =
         opponent.car.configuration;
 
-    const minimumFuelPerLap = Math.ceil(
-        DRIVING_MODES.SAVE.fuelConsumption
-        * (0.8 + 0.4 * configuration.p)
-        - 1e-9
-    );
+    const minimumFuelPerLap = calculateFuelConsumption(configuration, "SAVE", opponent.car.development);
 
     const minimumRemainingFuel =
         remainingLaps * minimumFuelPerLap;
@@ -182,8 +183,8 @@ export function finishOpponents(opponents, track) {
     }
 }
 
-export function prepareOpponentTimelines(track) {
-    const opponents = createOpponents();
+export function prepareOpponentTimelines(track, snapshots = null, legacy = false) {
+    const opponents = createOpponents(track, snapshots, legacy);
 
     finishOpponents(opponents, track);
 

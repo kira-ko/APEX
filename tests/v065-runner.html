@@ -1,4 +1,4 @@
 <!doctype html><meta charset="utf-8"><title>APEX regression runner</title><div id="results">RUNNING</div><script>
-const names=['annealing','audio','bellman','championship','engineer','engineerFlow','garage','gpPath','learning','localization','model','race','save','season','teamLayout','training','trainingFlow'];
+const names=['annealing','audio','balance073','balance074','bellman','championship','engineer','engineerFlow','garage','gpPath','independentStrategy','learning','localization','model','race','save','season','teamLayout','training','trainingFlow'];
 Promise.all(names.map(name=>new Promise(resolve=>{const f=document.createElement('iframe');f.style.cssText='width:1440px;height:900px';f.onload=()=>setTimeout(()=>{let d=f.contentDocument;resolve(name+': '+(d.querySelector('#summary')?.textContent||d.querySelector('#result')?.textContent||'NO SUMMARY'));},30000);f.src=name+'.test.html';document.body.append(f)}))).then(x=>document.querySelector('#results').textContent=x.join('\n'));
 </script>

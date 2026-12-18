@@ -1,0 +1,3 @@
+<!doctype html><meta charset="utf-8"><pre id="summary">RUNNING</pre><script type="module">
+const lines=[];for(const [w,h] of [[390,844],[1440,900]]){const f=document.createElement('iframe');f.width=w;f.height=h;f.src='balance073.ui.test.html';document.body.append(f);await new Promise(r=>f.onload=()=>setTimeout(r,15000));lines.push(`${w}x${h}: ${f.contentDocument.querySelector('#summary').textContent}`);f.remove()}document.querySelector('#summary').textContent=lines.join('\n');
+</script>

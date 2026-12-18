@@ -1,0 +1,17 @@
+<!doctype html><meta charset="utf-8"><pre id="summary">RUNNING</pre><script type="module">
+const lines=[];
+for(const [width,height] of [[390,844],[1440,900]])for(const language of ['ru','en']){
+ const f=document.createElement('iframe');f.width=width;f.height=height;f.src=`v065-screen.html?screen=setup&lang=${language}`;document.body.append(f);
+ await new Promise(resolve=>f.onload=()=>setTimeout(resolve,3000));
+ const d=f.contentDocument,w=f.contentWindow,issues=[];
+ for(const sel of ['#official-settings','#official-potential','#setup-resources','.setup-comparison','#setup-radio','[data-setup-action="EXPLORE"]','#setup-finalize'])if(!d.querySelector(sel))issues.push('missing '+sel);
+ d.querySelector('[data-setup-action="EXPLORE"]')?.click();
+ if(!d.querySelector('.setup-recent p'))issues.push('missing recent trials');
+ if(d.documentElement.scrollWidth>w.innerWidth+1)issues.push('horizontal overflow');
+ for(const sel of ['[data-setup-action="EXPLORE"]','#setup-finalize']){const el=d.querySelector(sel);if(!el)continue;el.scrollIntoView({block:'center'});const r=el.getBoundingClientRect();if(r.left<0||r.right>w.innerWidth+1)issues.push('clipped '+sel)}
+ d.querySelector('#setup-finalize')?.click();
+ if(!d.querySelector('#setup-radio')?.textContent.includes(language==='ru'?'Выигрыш относительно начала':'Gain over the start'))issues.push('missing final explanation');
+ lines.push(`${width}x${height} ${language}: ${issues.length?'FAIL '+issues.join(', '):'PASS'}`);f.remove();
+}
+document.querySelector('#summary').textContent=lines.join('\n');
+</script>

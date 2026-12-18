@@ -4,7 +4,9 @@ export function restoreRaceArchive(result) {
     const history = result.strategyHistory;
     if (!history) return null;
     const { car, track, initialState } = history.conditions;
-    const race = createRace(track, car, { initialFuel: initialState.fuel, initialTyres: initialState.tyres });
+    const race = createRace(track, car, { initialFuel: initialState.fuel, initialTyres: initialState.tyres,
+        opponentProfiles: history.conditions.opponentProfiles ?? null,
+        legacyOpponents: !history.conditions.opponentProfiles });
     race.seasonRound = result.round;
     race.status = RACE_STATUS.DECISION;
     for (const action of history.actions) {

@@ -69,3 +69,19 @@ export const OPPONENT_TEAMS = [
         strategy: "CONSERVATIVE"
     }
 ];
+
+// Profiles are keyed by track and model parameters so a restored legacy race
+// continues with its original competitors rather than today's round profile.
+export const OPPONENT_TRACK_PROFILES = Object.freeze({
+    "circuit-02": {
+        matches: { highSpeedRatio: 0.9, preferredSuspension: 0.3 },
+        teams: {
+            vortex: { configuration: { p: 0.8, a: 0.25, h: 0.35 }, development: { engine: 2, aerodynamics: 1, suspension: 2 } },
+            aurora: { configuration: { p: 0.8, a: 0.1, h: 0.3 }, development: { engine: 2, aerodynamics: 1, suspension: 2 } }
+        }
+    }
+});
+export const LEGACY_V073_OPPONENTS = Object.freeze({
+    vortex: { configuration: { p: 0.8, a: 0.2, h: 0.3 }, development: { engine: 2, aerodynamics: 1, suspension: 2 } },
+    aurora: { configuration: { p: 0.8, a: 0.2, h: 0.3 }, development: { engine: 2, aerodynamics: 1, suspension: 2 } }
+});

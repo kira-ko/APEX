@@ -1,11 +1,11 @@
-import { TRACKS } from "../data/tracks.js";
+import { LEGACY_CIRCUIT_02 } from "../data/tracks.js";
 import { annealingStep, listNeighbours, evaluateCached } from "../optimization/annealing.js";
 import { createSetupSession, runSetupAction, SETUP_ACTIONS } from "./setup.js";
 
 export function createTutorialExperiment(local = false, seed = 1) {
     const configuration = local ? { p: 0.8, a: 0.2, h: 0.3 } : { p: 0.6, a: 0.8, h: 0.6 };
     const car = { configuration, development: { engine: 2, aerodynamics: 1, suspension: 1 } };
-    return createSetupSession(car, TRACKS[1], seed);
+    return createSetupSession(car, LEGACY_CIRCUIT_02, seed);
 }
 
 export function inspectTutorialNeighbours(session) {

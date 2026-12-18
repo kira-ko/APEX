@@ -1,5 +1,5 @@
 import { gameState } from "../core/state.js";
-import { TRACKS } from "../data/tracks.js";
+import { TRACKS, LEGACY_CIRCUIT_02 } from "../data/tracks.js";
 import { buildStandings, getAward } from "./championship.js";
 import { RACE_STATUS, RACE_TYPE, getRaceStandings, startRace } from "./race.js";
 
@@ -25,7 +25,7 @@ export function getSeasonCalendar() {
 
         return {
             round,
-            track,
+            track: result?.strategyHistory?.conditions?.track ?? (result && round === 2 ? LEGACY_CIRCUIT_02 : track),
             result,
             status: result ? "COMPLETED" : current ? "CURRENT" : "UPCOMING"
         };

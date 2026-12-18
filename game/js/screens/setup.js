@@ -210,8 +210,9 @@ export function renderSetup() {
                 ${t("setup.best")} · ${seconds(session.bestTime)} ·
                 ${t("setup.improvement")} · ${seconds(improvement)}</p>
             <p>${t("setup.potentialNote")}</p>
-            <aside id="setup-radio" aria-live="polite">${engineerPortrait()}<strong>${t("engineer.title")}</strong> ·
-                ${t(radio.message ? "setup.radio." + radio.message : "setup.radio.standingBy")}</aside>
+            <aside id="setup-radio" aria-live="polite">${engineerPortrait()}<div><strong>${t("engineer.title")}</strong> ·
+                ${t(radio.message ? "setup.radio." + radio.message : "setup.radio.standingBy")}
+                ${session.finalized ? `<p>${t("setup.radio.result", { seconds: seconds(improvement) })}</p>` : ""}</div></aside>
             ${session.finalized ? `<button id="ready-hq">${t("season.return")}</button>` : ""}
 
             <div class="strategy-metrics" id="setup-resources">
@@ -284,6 +285,13 @@ export function renderSetup() {
                 )}
 
             </div>
+
+            ${session.history.length ? `<section class="strategy-section"><p class="eyebrow">${t("setup.recentTrials")}</p>
+                <div class="setup-recent">${session.history.slice(-3).reverse().map(entry => `<p>
+                    #${entry.iteration} · ${Object.values(entry.candidate).map(value => value.toFixed(1)).join(" / ")}
+                    · ${entry.candidateTime === null ? "—" : seconds(entry.candidateTime)}
+                    · ${t("setup.probability")} ${(entry.probability * 100).toLocaleString(getLanguage(), { maximumFractionDigits: 1 })}%
+                    · ${t(entry.accepted ? "setup.accepted" : "setup.rejected")}</p>`).join("")}</div></section>` : ""}
 
 
 

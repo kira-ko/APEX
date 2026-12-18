@@ -94,14 +94,14 @@ test("Summary is unavailable before final classification", () => {
     drive();
     assert(getSeasonSummary(gameState) === null);
 });
-test("Two wins with setup, upgrades, in-flight reload and debrief", () => {
+test("Shared title with setup, upgrades, in-flight reload and debrief", () => {
     optimizedRound(1);
     assert(buyUpgrade("engine") && buyUpgrade("aerodynamics"));
     optimizedRound(1);
     const summary = getSeasonSummary(gameState);
-    assert(summary.rank === 1 && !summary.tied && summary.champions[0] === gameState.team.name);
-    assert(summary.points === 20 && summary.wins === 2 && summary.podiums === 2);
-    assert(summary.prize === 10000 && summary.spent === 11500 && gameState.team.budget === 8500);
+    assert(summary.rank === 1 && summary.tied && summary.champions.includes(gameState.team.name));
+    assert(summary.points === 16 && summary.wins === 1 && summary.podiums === 2);
+    assert(summary.prize === 8000 && summary.spent === 11500 && gameState.team.budget === 6500);
 });
 test("Winning the last race does not override season points", () => {
     optimizedRound(8);

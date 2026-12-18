@@ -1,0 +1,29 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="stylesheet" href="../game/css/base.css"><link rel="stylesheet" href="../game/css/screens.css"><main id="app"></main><pre id="summary">RUNNING</pre><script type="module">
+const memory=new Map();Object.defineProperty(window,'localStorage',{value:{getItem:k=>memory.get(k)??null,setItem:(k,v)=>memory.set(k,v)}});
+try{
+ await import('../game/js/main.js');
+ const {gameState,createInitialState}=await import('../game/js/core/state.js');
+ const {startSeasonRace,completeSeasonRace}=await import('../game/js/systems/season.js');
+ const {executeLap,completeLap,RACE_STATUS}=await import('../game/js/systems/race.js');
+ const {navigateTo}=await import('../game/js/core/router.js');
+ const {setLanguage,t}=await import('../game/js/core/i18n.js');
+ function assert(v,m){if(!v)throw Error(m)}
+ const lines=[];
+ for(const lang of ['ru','en']){
+  Object.assign(gameState,createInitialState());setLanguage(lang);
+  let race=startSeasonRace();race.selectedAction={mode:'ATTACK',pitStop:false};while(executeLap(race).valid)completeLap(race);assert(completeSeasonRace(race),'GP1');gameState.race=null;
+  navigateTo('hq');assert(document.querySelector('.hq-event').textContent.includes('Circuit 02'),'HQ');
+  navigateTo('season');assert(document.querySelector('[data-round="2"]').textContent.includes('90%'),'season track');
+  navigateTo('preRace');assert(document.querySelector('#app').textContent.includes('90%')&&document.querySelector('#app').textContent.includes('30%'),'briefing');
+  navigateTo('setup');assert(gameState.setupSession.track.highSpeedRatio===.9&&document.querySelector('#app').textContent.includes('Circuit 02'),'setup');
+  document.querySelector('.guide-dialog [data-close]')?.click();document.querySelector('.guide-dialog [data-close]')?.click();
+  gameState.setupSession=null;race=startSeasonRace();navigateTo('race');document.querySelector('.guide-dialog [data-close]')?.click();
+  document.querySelector('#strategy-button').click();assert(document.querySelector('#strategy-lab').textContent.includes(t('lab.officialSandbox')),'strategy');document.querySelector('#strategy-lab').close();
+  race.selectedAction={mode:'ATTACK',pitStop:false};while(race.status===RACE_STATUS.DECISION){if(executeLap(race).valid)completeLap(race)}
+  assert(completeSeasonRace(race),'GP2');navigateTo('race');
+  assert(gameState.season.completed&&gameState.season.results[1].strategyHistory.conditions.track.highSpeedRatio===.9,'result snapshot');
+  assert(document.documentElement.scrollWidth<=innerWidth+1,'horizontal overflow');lines.push(lang+' PASS');
+ }
+ document.querySelector('#summary').textContent=lines.join('\n');
+}catch(e){document.querySelector('#summary').textContent='FAIL '+e.stack}
+</script>

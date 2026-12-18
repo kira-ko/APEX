@@ -1,11 +1,12 @@
 import { validTeamName, validTeamColor } from "../data/teamIdentity.js";
 import { createInitialState, gameState } from "./state.js";
 import { DEVELOPMENT_SETTINGS, DRIVING_MODES } from "../data/settings.js";
-import { TRACKS } from "../data/tracks.js";
+import { TRACKS, LEGACY_CIRCUIT_02 } from "../data/tracks.js";
+import { OPPONENT_TEAMS } from "../data/teams.js";
 import { buildStandings, getAward } from "../systems/championship.js";
 import { createRace, executeLap, completeLap, RACE_STATUS, RACE_TYPE } from "../systems/race.js";
 import { completeSeasonRace } from "../systems/season.js";
-import { SETUP_SETTINGS } from "../systems/setup.js";
+import { SETUP_SETTINGS, refreshSetupSession } from "../systems/setup.js";
 import { ANNEALING_SETTINGS } from "../optimization/annealing.js";
 
 export const SAVE_KEY = "apex.save";
@@ -78,10 +79,26 @@ function restoreRace(saved, state) {
             const value = historical.initialState[key];
             check(Number.isInteger(value) && value >= 0 && value <= 100);
         }
+        if (historical.opponentProfiles !== undefined) {
+            check(Array.isArray(historical.opponentProfiles) && historical.opponentProfiles.length === OPPONENT_TEAMS.length);
+            const ids = new Set(OPPONENT_TEAMS.map(team => team.id));
+            for (const profile of historical.opponentProfiles) {
+                check(ids.delete(profile.id) && ["AGGRESSIVE", "BALANCED", "EARLY_ATTACK", "LATE_ATTACK", "CONSERVATIVE"].includes(profile.strategy));
+                for (const key of ["p", "a", "h"]) check(Number.isFinite(profile.car.configuration[key]) && profile.car.configuration[key] >= 0 && profile.car.configuration[key] <= 1);
+                if (profile.car.development) for (const [key, settings] of Object.entries(DEVELOPMENT_SETTINGS)) {
+                    const level = profile.car.development[key]; check(Number.isInteger(level) && level >= 1 && level <= settings.prices.length + 1);
+                }
+            }
+            check(ids.size === 0);
+        }
     }
-    const race = createRace(historical?.track ?? track, historical?.car ?? state.car, {
+    // Version-1 races saved before snapshots predate the revised Circuit 02.
+    const restoredTrack = historical?.track ?? (saved.round === 2 ? LEGACY_CIRCUIT_02 : track);
+    const race = createRace(restoredTrack, historical?.car ?? state.car, {
         initialFuel: historical?.initialState.fuel,
-        initialTyres: historical?.initialState.tyres
+        initialTyres: historical?.initialState.tyres,
+        opponentProfiles: historical?.opponentProfiles ?? null,
+        legacyOpponents: !historical?.opponentProfiles
     });
     restoredRaces.add(race);
     race.seasonRound = saved.round;
@@ -111,7 +128,8 @@ function restoreRace(saved, state) {
 
 function validateSetup(session, state) {
     const { currentRound, completed } = state.season;
-    check(!completed && session.round === currentRound && same(session.track, TRACKS[currentRound - 1]));
+    check(!completed && session.round === currentRound && (same(session.track, TRACKS[currentRound - 1])
+        || (currentRound === 2 && same(session.track, LEGACY_CIRCUIT_02))));
     check(same(session.car.development, state.car.development) && typeof session.finalized === "boolean");
     checkConfiguration(session.car.configuration);
     checkConfiguration(session.currentConfiguration);
@@ -199,7 +217,12 @@ export function deserializeGame(text) {
     check(tutorial && tutorial.constructor === Object);
     const state = { saveVersion, team, car, season, setupSession, tutorial, race: null };
     validateSeason(state, initial);
-    if (setupSession !== null) validateSetup(setupSession, state);
+    if (setupSession !== null) {
+        validateSetup(setupSession, state);
+        if (state.season.currentRound === 2 && same(setupSession.track, LEGACY_CIRCUIT_02) && !data.race) {
+            state.setupSession = refreshSetupSession(setupSession, state.car, TRACKS[1]);
+        }
+    }
     if (data.race !== null) state.race = restoreRace(data.race, state);
     return state;
 }

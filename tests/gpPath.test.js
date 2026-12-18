@@ -132,6 +132,8 @@ try {
     assert(!find(".guide-dialog"), "Announcement repeated");
     click("#garage-button");
     assert(!find(".guide-dialog"), "Garage intro repeated");
+    click('[data-upgrade="engine"]');
+    click('[data-upgrade="suspension"]');
     click("#garage-guide");
     click("[data-next]");
     click("[data-next]");
@@ -200,17 +202,15 @@ try {
     click("#garage-button");
     assert(gameState.setupSession.resources === resources, "Setup reload");
     click("#setup-button");
-    for (let i = 1; i < 20; i++) {
-        click('[data-setup-action="' + (i < 12 ? "EXPLORE" : "REFINE") + '"]');
-    }
+    for (const action of ['REHEAT','EXPLORE','REFINE','EXPLORE','REFINE','REFINE','EXPLORE','REHEAT','EXPLORE','REFINE','REHEAT','REFINE','REFINE','EXPLORE','REHEAT','EXPLORE'])
+        click('[data-setup-action="' + action + '"]');
     click("#setup-finalize");
     assert(find("#setup-radio").textContent.includes(t("setup.radio.installed")) && find("#ready-hq"), "Installation radio");
     const installed = cfg();
     assert(installed !== starter, "Setup changed the car");
     click("#garage-return");
-    click('[data-upgrade="engine"]');
     reload();
-    assert(gameState.car.development.engine === 2 && gameState.setupSession.finalized && cfg() === installed, "Installed car reload");
+    assert(gameState.car.development.engine === 2 && gameState.car.development.suspension === 2 && gameState.setupSession.finalized && cfg() === installed, "Installed car reload");
 
     click("#season-button");
     const historicalSave = data.get("apex.save");

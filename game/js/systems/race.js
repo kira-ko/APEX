@@ -35,7 +35,9 @@ export function createRace(track, car, {
     type = RACE_TYPE.SEASON,
     initialFuel = RACE_SETTINGS.initialFuel,
     initialTyres = RACE_SETTINGS.initialTyres,
-    targetTimeExclusive = null
+    targetTimeExclusive = null,
+    opponentProfiles = null,
+    legacyOpponents = false
 } = {}) {
     const initialState = Object.freeze({
         lap: 1,
@@ -44,6 +46,11 @@ export function createRace(track, car, {
     });
 
     // Keep the historical inputs independent of the garage and the live GP.
+    const opponents = type === RACE_TYPE.TRAINING ? [] : prepareOpponentTimelines(track, opponentProfiles, legacyOpponents);
+    const opponentSnapshot = opponents.map(({ id, car, strategy }) => Object.freeze({
+        id, strategy, car: Object.freeze({ configuration: Object.freeze({ ...car.configuration }),
+            ...(car.development ? { development: Object.freeze({ ...car.development }) } : {}) })
+    }));
     const conditions = Object.freeze({
         initialState,
         track: Object.freeze({ ...track }),
@@ -51,7 +58,8 @@ export function createRace(track, car, {
             development: Object.freeze({ ...car.development }),
             configuration: Object.freeze({ ...car.configuration })
         }),
-        goals: Object.freeze({ finishLaps: track.laps, targetTimeExclusive })
+        goals: Object.freeze({ finishLaps: track.laps, targetTimeExclusive }),
+        ...(type === RACE_TYPE.SEASON ? { opponentProfiles: Object.freeze(opponentSnapshot) } : {})
     });
 
     return {
@@ -73,7 +81,7 @@ export function createRace(track, car, {
             pitStop: false
         },
 
-        opponents: type === RACE_TYPE.TRAINING ? [] : prepareOpponentTimelines(track),
+        opponents,
         pendingResult: null,
 
         dnfReason: null,

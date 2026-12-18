@@ -2,6 +2,9 @@
 await import('./teamLayout.test.js');
 const params=new URLSearchParams(location.search), screen=params.get('screen')||'race';
 await window.prepareTeamLayout(screen,params.get('lang')||'ru');
+if (screen === 'garage-guide') document.querySelector('#garage-guide')?.click();
+if (params.get('audio') === '1') document.querySelector('.menu-controls .audio-standalone').open = true;
+if (params.get('confirm') === '1') document.querySelector('#new-season').click();
 if (params.get('forecast')==='1' && screen==='race') {
   document.querySelector('.guide-dialog [data-close]')?.click();
   document.querySelector('#strategy-button').click();
@@ -21,4 +24,5 @@ if(race) {
   if(map.getBoundingClientRect().top>controls.getBoundingClientRect().top && innerWidth<=740) issues.push('map after controls');
 }
 document.querySelector('#result').textContent=issues.length?'FAIL '+issues.join(', '):'PASS';
+document.body.dataset.screenReady = 'true';
 </script>

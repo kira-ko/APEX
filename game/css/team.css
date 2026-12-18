@@ -67,7 +67,7 @@
 .level-segments { display: flex; gap: .25rem; margin-top: .5rem; }
 .level-segments i { width: 1.4rem; height: .3rem; border-radius: 20px; background: var(--border); }
 .level-segments .filled { background: var(--success); }
-aside.guide-dialog { background: var(--surface); border: 1px solid var(--border); border-left: 3px solid var(--info); border-radius: var(--radius); box-shadow: 0 10px 28px #14151770; max-height: 45dvh; overflow: auto; }
+aside.guide-dialog { --guide-safe-top: env(safe-area-inset-top); --guide-safe-bottom: env(safe-area-inset-bottom); background: var(--surface); border: 1px solid var(--border); border-left: 3px solid var(--info); border-radius: var(--radius); box-shadow: 0 10px 28px #14151770; max-height: 45dvh; overflow: auto; }
 .guide-dialog strong, .engineer-radio { display: flex; align-items: center; gap: .55rem; }
 .engineer-portrait { width: 36px; height: 36px; border-radius: .4rem; object-fit: cover; object-position: top; background: var(--surface-raised); }
 .guide-dialog .engineer-portrait { width: 54px; height: 54px; object-fit: contain; }
@@ -312,7 +312,7 @@ aside.engineer-guide .engineer-portrait { inline-size: 4.5rem; block-size: 4.5re
 /* Radio and motion */
 #engineer:has(.engineer-radio) { border-inline-start-color: var(--team-color); }
 .engineer-radio .engineer-portrait { border: 2px solid var(--team-color); }
-.engineer-radio .icon-signal { color: var(--team-color); }
+.engineer-radio .icon-signal, .setup-radio-signal { color: var(--team-color); }
 .radio-wave { display: inline-flex; height: 18px; align-items: center; gap: 2px; color: var(--team-color); }
 .radio-wave i { display: block; width: 3px; height: 4px; background: currentColor; border-radius: 2px; }
 .radio-wave i:nth-child(2) { height: 9px; }

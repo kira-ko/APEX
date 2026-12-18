@@ -1,3 +1,4 @@
+import { confirmAction } from "./confirmDialog.js";
 import { raceBackdrop } from "./raceArt.js";
 import { teamIcon } from "./teamIcon.js";
 import { audio } from "../core/audio.js";
@@ -220,12 +221,13 @@ export function renderRace() {
     renderDrivingScreen(race, {
         engineer: race.seasonRound === 1 ? gpEngineer(race) : null,
         onExit() {
-            if (gameState.race !== race || !window.confirm(t("preRace.question"))) return;
-            if (suspendSeasonRace(race)) {
+            if (gameState.race !== race) return;
+            confirmAction("exitRace", () => {
+                if (!suspendSeasonRace(race)) return;
                 stopTrackAnimation();
                 autosave();
                 navigateTo("hq");
-            }
+            });
         },
         onChange() {
             if (gameState.race !== race) return;

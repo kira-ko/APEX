@@ -1,8 +1,7 @@
 import { teamIcon } from "./teamIcon.js";
-import { engineerPortrait } from "./teamShell.js";
+import { engineerPortrait, teamAccent } from "./teamShell.js";
 import { t } from "../core/i18n.js";
 import { audio } from "../core/audio.js";
-import { gameState } from "../core/state.js";
 
 function formatMessage({ id, detail, values }) {
     const explanation = t("engineer." + id);
@@ -26,8 +25,7 @@ export function renderEngineer(host, engineer) {
     }
     if (message) {
         const fresh = host.isConnected && !engineer.reviewing() && engineer.shown(message);
-        const color = /^#[0-9a-f]{6}$/i.test(gameState.team.color) ? gameState.team.color : "#F47C35";
-        host.style.setProperty("--team-color", color);
+        host.style.setProperty("--team-color", teamAccent());
         host.classList.toggle("radio-new", !!fresh);
         const heading = document.createElement("strong");
         heading.className = "eyebrow engineer-radio";

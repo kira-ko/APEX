@@ -10,7 +10,14 @@ for (const c of cases) {
     const f=document.createElement('iframe'); f.width=c.width;f.height=c.height;
     f.src=`v065-screen.html?screen=${c.screen}&lang=${c.lang}&guide=${c.guide?1:0}`;
     document.body.append(f);
-    await new Promise(resolve=>f.onload=()=>setTimeout(resolve,3000));
+    await new Promise(resolve => f.onload = () => {
+        let attempts = 0;
+        function waitForResult() {
+            if (f.contentDocument.body?.dataset.screenReady || attempts++ >= 100) resolve();
+            else setTimeout(waitForResult, 100);
+        }
+        waitForResult();
+    });
     const d=f.contentDocument,w=f.contentWindow, issues=[];
     if(d.querySelector('#result')?.textContent!=='PASS') issues.push(d.querySelector('#result')?.textContent||'no result');
     if(d.documentElement.scrollWidth>w.innerWidth+1) issues.push('horizontal overflow');

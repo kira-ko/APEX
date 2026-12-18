@@ -1,3 +1,4 @@
+import { confirmAction } from "./confirmDialog.js";
 import { raceBackdrop } from "./raceArt.js";
 import { gameState } from "../core/state.js";
 import { audio } from "../core/audio.js";
@@ -80,9 +81,10 @@ export function renderTraining(enterSeason, previous = null) {
     };
 
     function onExit() {
-        if (!window.confirm(t("training.confirmExit"))) return;
-        if (enterSeason) learning.skip(scenarioId);
-        leave();
+        confirmAction("exitTraining", () => {
+            if (enterSeason) learning.skip(scenarioId);
+            leave();
+        });
     }
 
     function independent() {

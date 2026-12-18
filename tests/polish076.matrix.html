@@ -1,0 +1,39 @@
+<!doctype html><meta charset="utf-8"><pre id="summary">RUNNING</pre>
+<script type="module">
+const cases = [[360,640],[390,844],[430,932],[844,390],[1280,720],[1366,768],[1440,900],[1920,1080]];
+const results = [];
+for (const [width,height] of cases) for (const lang of ["ru","en"]) {
+    const frame = document.createElement("iframe");
+    frame.width = width; frame.height = height;
+    frame.src = "polish076.test.html?lang=" + lang;
+    await new Promise(resolve => {
+        frame.onload = () => {
+            let attempts = 0;
+            function waitForResult() {
+                const result = frame.contentDocument.querySelector("#summary")?.textContent;
+                if ((result && result !== "RUNNING") || attempts++ >= 100) resolve();
+                else setTimeout(waitForResult, 100);
+            }
+            waitForResult();
+        };
+        document.body.append(frame);
+    });
+    results.push(width + "×" + height + " " + lang + " " + frame.contentDocument.querySelector("#summary").textContent);
+    if (width === 390 && frame.contentWindow.checkGuideAfterResize) {
+        try {
+            await frame.contentWindow.checkGuideAfterResize();
+            frame.width = 844;
+            frame.height = 390;
+            await frame.contentWindow.checkGuideAfterResize();
+            frame.width = width;
+            frame.height = height;
+            await frame.contentWindow.checkGuideAfterResize();
+            results.push("orientation " + lang + " PASS");
+        } catch (error) {
+            results.push("orientation " + lang + " FAIL " + error.message);
+        }
+    }
+    frame.remove();
+}
+document.querySelector("#summary").textContent = results.join("\n");
+</script>

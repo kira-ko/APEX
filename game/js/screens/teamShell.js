@@ -7,6 +7,10 @@ import { t, getLanguage, setLanguage } from "../core/i18n.js";
 import { navigateTo } from "../core/router.js";
 import { audio } from "../core/audio.js";
 
+export function teamAccent() {
+    return /^#[0-9a-f]{6}$/i.test(gameState.team.color) ? gameState.team.color : "#D7FF3F";
+}
+
 export const asset = path => new URL("../../assets/" + path, import.meta.url).href;
 export const artwork = (name, className = "art-icon") =>
     `<img class="${className}" src="${asset("icons/" + name + ".webp")}" alt="" aria-hidden="true">`;
@@ -18,7 +22,7 @@ export function teamShell(active, content, { menuId = "menu-button" } = {}) {
     const { team, season } = gameState;
     const total = getSeasonCalendar().length;
     const player = season.standings.find(row => row.id === "player");
-    const color = /^#[0-9a-f]{6}$/i.test(team.color) ? team.color : "#F47C35";
+    const color = teamAccent();
     const metric = (id, key, value, icon) => `<div id="${id}">${icon === "coin" ? artwork("coin", "metric-coin") : teamIcon(icon)}<div><dt>${t(key)}</dt><dd>${value}</dd></div></div>`;
     return `<section class="page-screen team-shell team-${active}" style="--team-color:${color}">
         <nav class="team-nav" aria-label="APEX">

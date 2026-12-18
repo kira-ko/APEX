@@ -1,9 +1,15 @@
 import { audio } from "../core/audio.js";
 import { t } from "../core/i18n.js";
 
+let listener;
+
 export function attachAudioOptions() {
     const app = document.getElementById("app");
-    document.querySelector(".audio-standalone")?.remove();
+    const controls = app?.querySelector(".menu-controls");
+    const previous = document.querySelector(".audio-standalone");
+    if (controls && previous && controls.contains(previous)) return;
+    listener?.abort();
+    previous?.remove();
     if (!app || app.querySelector(".team-tools")) return;
     const panel = document.createElement("details");
     panel.className = "audio-standalone";
@@ -18,11 +24,13 @@ export function attachAudioOptions() {
         const input = event.target;
         if (input.dataset.setting) audio.update({ [input.dataset.setting]: input.type === "checkbox" ? input.checked : Number(input.value) });
     };
-    app.before(panel);
+    if (controls) controls.append(panel);
+    else app.before(panel);
     const refresh = () => {
         panel.querySelector("[data-audio-warning]").hidden = audio.volumeControlAvailable;
         panel.querySelectorAll('input[type="range"]').forEach(input => input.disabled = !audio.volumeControlAvailable);
     };
-    document.addEventListener("apex-audio-unavailable", refresh, { once: true });
+    listener = new AbortController();
+    document.addEventListener("apex-audio-unavailable", refresh, { signal: listener.signal });
     refresh();
 }

@@ -4,7 +4,6 @@ Object.defineProperty(window, "localStorage", { value: {
     setItem: (key, value) => data.set(key, value)
 } });
 
-window.confirm = () => true;
 await import("../game/js/main.js");
 const { gameState } = await import("../game/js/core/state.js");
 const { saves } = await import("../game/js/core/save.js");
@@ -105,6 +104,7 @@ window.prepareTeamLayout = async (screen, language = "ru", stress = false) => {
     if (screen === "welcome") {
         navigateTo("menu");
         document.querySelector("#new-season").click();
+        document.querySelector("[data-confirm-accept]").click();
         document.querySelector('[name="color"][value="#639FE8"]').click();
         return;
     }

@@ -4,7 +4,6 @@ Object.defineProperty(window, "localStorage", { value: {
     getItem: key => data.get(key) ?? null,
     setItem: (key, value) => data.set(key, value)
 } });
-window.confirm = () => true;
 let frame;
 window.requestAnimationFrame = callback => { frame = callback; return 1; };
 window.cancelAnimationFrame = () => { frame = null; };
@@ -15,6 +14,7 @@ function click(selector) {
     const button = find(selector);
     assert(button && !button.disabled, selector);
     button.click();
+    document.querySelector('[data-confirm-accept]')?.click();
 }
 function lap() {
     click("#continue-button");

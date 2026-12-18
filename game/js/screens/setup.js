@@ -1,4 +1,6 @@
-import { asset, engineerPortrait, teamArt } from "./teamShell.js";
+import { teamIcon } from "./teamIcon.js";
+import { confirmAction } from "./confirmDialog.js";
+import { asset, engineerPortrait, teamAccent, teamArt } from "./teamShell.js";
 import { guideDialog } from "./guideDialog.js";
 import { audio } from "../core/audio.js";
 import { learning } from "../core/learning.js";
@@ -210,7 +212,7 @@ export function renderSetup() {
                 ${t("setup.best")} · ${seconds(session.bestTime)} ·
                 ${t("setup.improvement")} · ${seconds(improvement)}</p>
             <p>${t("setup.potentialNote")}</p>
-            <aside id="setup-radio" aria-live="polite">${engineerPortrait()}<div><strong>${t("engineer.title")}</strong> ·
+            <aside id="setup-radio" style="--team-color:${teamAccent()}" aria-live="polite">${engineerPortrait()}<div><strong>${t("engineer.title")} <span class="setup-radio-signal" aria-hidden="true">${teamIcon("signal")}</span></strong> ·
                 ${t(radio.message ? "setup.radio." + radio.message : "setup.radio.standingBy")}
                 ${session.finalized ? `<p>${t("setup.radio.result", { seconds: seconds(improvement) })}</p>` : ""}</div></aside>
             ${session.finalized ? `<button id="ready-hq">${t("season.return")}</button>` : ""}
@@ -441,26 +443,12 @@ function bindSetupControls(session, radio) {
     document.getElementById("setup-finalize")
         .addEventListener("click", function () {
 
-            const confirmed = window.confirm(
-                t("setup.confirmFinalize")
-            );
-
-            if (!confirmed) {
-                return;
-            }
-
-            const success = finalizeSetup(
-
-                session,
-
-                gameState.car
-            );
-
-            if (success) {
+            confirmAction("install", () => {
+                if (!finalizeSetup(session, gameState.car)) return;
                 audio.play("confirm");
                 report(setupEvent(session));
                 renderSetup();
-            }
+            });
         });
 
     document.getElementById("open-annealing-tutorial").onclick = () => navigateTo("annealingTutorial");
